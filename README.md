@@ -215,6 +215,17 @@ does not qualify or switch a deployed runtime.
 
 v2.5 integrates anti-friction requirements into the protocol texts themselves. This is a normative documentation update for newly authorized missions, **not** a runtime migration or qualification. The trusted containment loader remains pinned to the v2.4 profile until separately qualified.
 
+### v2.6 — completion and delivery governance (new missions)
+
+- [BH-SEP.md v2.6](./protocols/v2.6/BH-SEP.md)
+- [BH-SDP.md v2.6](./protocols/v2.6/BH-SDP.md)
+- [BH-SEP_EN.md v2.6](./protocols/v2.6/BH-SEP_EN.md)
+- [BH-SDP_EN.md v2.6](./protocols/v2.6/BH-SDP_EN.md)
+- [BH-PROTOCOLS.md v2.6](./protocols/v2.6/BH-PROTOCOLS.md)
+- [BH-PROTOCOLS_EN.md v2.6](./protocols/v2.6/BH-PROTOCOLS_EN.md)
+
+v2.6 integrates terminal boundaries, scope freeze, incursion admission, mandatory closure, and terminal continuity into the protocols. Prospective documentary application to authorized missions only; the protected v2.4 profile remains unchanged. This is not runtime activation.
+
 ### v2.4 — protected containment-integrated RAW
 
 - [BH-SEP v2.4 — original RAW](./protocols/v2.4/BH-SEP.md)

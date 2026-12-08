@@ -125,3 +125,14 @@ The following versioned documents integrate the anti-friction rules **into the B
 Combined v2.5 copies are exact concatenations of the corresponding individual normative SEP and SDP texts, separated only by a Markdown divider. They are derived convenience copies, not new independent norms.
 
 v2.5 governs newly authorized assistant missions that select this normative version. This does **not** rewrite immutably preserved v2.2/v2.3/v2.4 RAW files, update the host-pinned v2.4 containment manifest, or qualify a protected runtime migration. The existing v2.4 loader and protected operational profile remain unchanged, fail-closed, and separately qualified.
+
+### v2.6 — completion and delivery governance (new missions)
+
+- [BH-SEP.md v2.6](./v2.6/BH-SEP.md)
+- [BH-SDP.md v2.6](./v2.6/BH-SDP.md)
+- [BH-SEP_EN.md v2.6](./v2.6/BH-SEP_EN.md)
+- [BH-SDP_EN.md v2.6](./v2.6/BH-SDP_EN.md)
+- [BH-PROTOCOLS.md v2.6](./v2.6/BH-PROTOCOLS.md)
+- [BH-PROTOCOLS_EN.md v2.6](./v2.6/BH-PROTOCOLS_EN.md)
+
+v2.6 integrates terminal boundaries, scope freeze, incursion admission, mandatory closure, and terminal continuity into the protocols. Prospective documentary application to authorized missions only; the protected v2.4 profile remains unchanged. This is not runtime activation.
