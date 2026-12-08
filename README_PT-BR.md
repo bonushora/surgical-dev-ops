@@ -210,6 +210,17 @@ qualifica nem migra automaticamente um runtime implantado.
 
 A v2.5 integra as regras antifricção aos próprios protocolos para novas missões autorizadas. Isso **não** migra nem qualifica automaticamente o runtime. O loader de contenção confiável permanece pinado na v2.4 até nova qualificação específica.
 
+### v2.6 — governança de conclusão e entrega (novas missões)
+
+- [BH-SEP.md v2.6](./protocols/v2.6/BH-SEP.md)
+- [BH-SDP.md v2.6](./protocols/v2.6/BH-SDP.md)
+- [BH-SEP_EN.md v2.6](./protocols/v2.6/BH-SEP_EN.md)
+- [BH-SDP_EN.md v2.6](./protocols/v2.6/BH-SDP_EN.md)
+- [BH-PROTOCOLS.md v2.6](./protocols/v2.6/BH-PROTOCOLS.md)
+- [BH-PROTOCOLS_EN.md v2.6](./protocols/v2.6/BH-PROTOCOLS_EN.md)
+
+A v2.6 incorpora fronteira terminal, congelamento de escopo, admissão de incursões, encerramento obrigatório e continuidade terminal aos protocolos. Aplicação documental prospectiva a missões autorizadas; o perfil protegido v2.4 permanece inalterado. Não é ativação de runtime.
+
 ### v2.4 — RAW protegido com contenção integrada
 
 - [BH-SEP v2.4 — RAW original](./protocols/v2.4/BH-SEP.md)
