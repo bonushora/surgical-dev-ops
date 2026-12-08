@@ -101,7 +101,7 @@ function git(repo, args) {
 
 function fixture() {
   const root = fs.mkdtempSync(
-    path.join(os.tmpdir(), 'sdo-natural-g5-')
+    path.join(fs.realpathSync(os.tmpdir()), 'sdo-natural-g5-')
   );
   const repo = path.join(root, 'repo');
   const authorityRoot = path.join(root, 'authority');

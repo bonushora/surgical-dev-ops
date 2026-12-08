@@ -2,6 +2,8 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const { defaultFilesystemDurabilityAdapter } = require('./filesystem-durability-adapter');
+const { requireDurabilityReceipt } = require('../core/mutation-durability');
 const crypto = require('node:crypto');
 
 const {
@@ -83,8 +85,7 @@ function serialize(value) {
 }
 
 function fsyncDirectory(directory) {
-  const descriptor = fs.openSync(directory, 'r');
-  try { fs.fsyncSync(descriptor); } finally { fs.closeSync(descriptor); }
+  requireDurabilityReceipt(defaultFilesystemDurabilityAdapter.flushDirectory(directory), 'FLUSH_DIRECTORY');
 }
 
 function writeExclusive(target, value) {

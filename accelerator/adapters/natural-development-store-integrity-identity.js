@@ -4,6 +4,8 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { defaultFilesystemDurabilityAdapter } = require('./filesystem-durability-adapter');
+const { requireDurabilityReceipt } = require('../core/mutation-durability');
 
 const transition = require('./natural-development-store-transition');
 
@@ -24,8 +26,7 @@ const KEY_KEYS = Object.freeze([
 ].sort());
 
 function fsyncDirectory(directory) {
-  const descriptor = fs.openSync(directory, 'r');
-  try { fs.fsyncSync(descriptor); } finally { fs.closeSync(descriptor); }
+  requireDurabilityReceipt(defaultFilesystemDurabilityAdapter.flushDirectory(directory), 'FLUSH_DIRECTORY');
 }
 
 function writeExclusiveJson(target, value, mode = 0o600) {

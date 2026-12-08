@@ -2,6 +2,8 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const { defaultFilesystemDurabilityAdapter } = require('./filesystem-durability-adapter');
+const { requireDurabilityReceipt } = require('../core/mutation-durability');
 
 const identity = require('./natural-development-store-integrity-identity');
 const transition = require('./natural-development-store-transition');
@@ -21,8 +23,7 @@ const POINTER_KEYS = Object.freeze([
 const MAX_WITNESS_BYTES = 128 * 1024;
 
 function fsyncDirectory(directory) {
-  const descriptor = fs.openSync(directory, 'r');
-  try { fs.fsyncSync(descriptor); } finally { fs.closeSync(descriptor); }
+  requireDurabilityReceipt(defaultFilesystemDurabilityAdapter.flushDirectory(directory), 'FLUSH_DIRECTORY');
 }
 
 function serialize(value) {

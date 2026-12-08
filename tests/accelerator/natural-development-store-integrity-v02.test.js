@@ -16,7 +16,7 @@ const transition = require('../../accelerator/adapters/natural-development-store
 const sha = (value) => crypto.createHash('sha256').update(value).digest('hex');
 
 function fixture(t, label) {
-  const fixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), `sdo-store-integrity-${label}-`));
+  const fixtureRoot = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), `sdo-store-integrity-${label}-`));
   const stateRoot = path.join(fixtureRoot, 'g7');
   fs.mkdirSync(stateRoot, { mode: 0o700 });
   identity.provisionEphemeralTestStoreIntegrity({
@@ -115,7 +115,7 @@ test('canonical encoding has a fixed byte-level vector and rejects ambiguous num
 });
 
 test('legacy unkeyed records remain historical-only and cannot become current authority', (t) => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdo-store-integrity-legacy-'));
+  const root = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'sdo-store-integrity-legacy-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const value = claim('legacy');
   fs.writeFileSync(
@@ -133,7 +133,7 @@ test('legacy unkeyed records remain historical-only and cannot become current au
 });
 
 test('an empty test-only G7 claim provisions independent identity and witness siblings once', (t) => {
-  const fixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sdo-store-integrity-autobootstrap-'));
+  const fixtureRoot = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'sdo-store-integrity-autobootstrap-'));
   const journalRoot = path.join(fixtureRoot, 'journal');
   const stateRoot = path.join(journalRoot, '.natural-development-authorization-consumption');
   fs.mkdirSync(journalRoot, { mode: 0o700 });
@@ -153,7 +153,7 @@ test('an empty test-only G7 claim provisions independent identity and witness si
 });
 
 test('a non-empty context-free G7 store is never implicitly provisioned or migrated', (t) => {
-  const fixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sdo-store-integrity-no-migration-'));
+  const fixtureRoot = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'sdo-store-integrity-no-migration-'));
   const journalRoot = path.join(fixtureRoot, 'journal');
   const stateRoot = path.join(journalRoot, '.natural-development-authorization-consumption');
   fs.mkdirSync(stateRoot, { recursive: true, mode: 0o700 });
@@ -279,4 +279,24 @@ test('lost witness is never reconstructed from an otherwise valid G7 store', (t)
   fs.rmSync(value.context.witnessRoot, { recursive: true });
   assert.throws(() => current(value.stateRoot, authorization));
   assert.equal(fs.existsSync(value.context.witnessRoot), false);
+});
+
+// The physical fixture requirement must still reject a sibling outside the root.
+test('test integrity provisioning rejects state outside its physical fixture before creating it', (t) => {
+  const temp = fs.realpathSync(os.tmpdir());
+  const fixtureRoot = fs.mkdtempSync(path.join(temp, 'sdo-integrity-boundary-'));
+  const sibling = fs.mkdtempSync(path.join(temp, 'sdo-integrity-outside-'));
+  t.after(() => {
+    fs.rmSync(fixtureRoot, { recursive: true, force: true });
+    fs.rmSync(sibling, { recursive: true, force: true });
+  });
+  const stateRoot = path.join(sibling, 'g7');
+  assert.throws(() => identity.provisionEphemeralTestStoreIntegrity({
+    testOnly: true, fixtureRoot, stateRoot,
+    identityRoot: path.join(fixtureRoot, 'identity'),
+    witnessRoot: path.join(fixtureRoot, 'witness'),
+    storeId: sha('boundary-store'), epoch: sha('boundary-epoch'),
+    repositoryIdentity: sha('boundary-repository')
+  }), /must stay inside the isolated fixture/i);
+  assert.equal(fs.existsSync(stateRoot), false);
 });

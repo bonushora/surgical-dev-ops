@@ -112,11 +112,23 @@ jobs:
             -o Dir::Etc::sourceparts="-" \
             -o APT::Get::List-Cleanup="0"
           sudo apt-get install --yes --no-install-recommends \
-            apparmor-profiles apparmor-utils bubblewrap
-          sudo install -m 0644 \
-            /usr/share/apparmor/extra-profiles/bwrap-userns-restrict \
-            /etc/apparmor.d/bwrap-userns-restrict
-          sudo apparmor_parser -r /etc/apparmor.d/bwrap-userns-restrict
+            apparmor apparmor-profiles apparmor-utils bubblewrap
+          # Ubuntu 26.04 ships the profile in apparmor itself; older images
+          # ship it in apparmor-profiles. Never disable AppArmor or userns restrictions.
+          profile=/etc/apparmor.d/bwrap-userns-restrict
+          legacy_profile=/usr/share/apparmor/extra-profiles/bwrap-userns-restrict
+          if dpkg-query -L apparmor | grep -Fx "$profile" >/dev/null; then
+            test -f "$profile"
+            test ! -L "$profile"
+          elif dpkg-query -L apparmor-profiles | grep -Fx "$legacy_profile" >/dev/null; then
+            test -f "$legacy_profile"
+            test ! -L "$legacy_profile"
+            sudo install -m 0644 "$legacy_profile" "$profile"
+          else
+            echo "BLOCKED: packaged Bubblewrap AppArmor profile unavailable" >&2
+            false
+          fi
+          sudo apparmor_parser -r "$profile"
           bwrap_path="$(command -v bwrap)"
           test "$bwrap_path" = "/usr/bin/bwrap"
           test -x "$bwrap_path"
