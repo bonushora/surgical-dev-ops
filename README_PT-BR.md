@@ -178,62 +178,28 @@ DevOps: `v2.6.0-rc.6` identifica o software. O perfil normativo ativo documentad
 é BH-SEP/BH-SDP v2.4 com contenção integrada. Atualizar a documentação não
 qualifica nem migra automaticamente um runtime implantado.
 
-### v2.2 — histórica e preservada
+A v2.6 é a versão documental mais recente para novas missões autorizadas; o perfil protegido ativo permanece v2.4.
+
+### v2.2 — Histórica — preservada
 
 - [BH-SEP v2.2 — RAW original](https://raw.githubusercontent.com/bonushora/surgical-dev-ops/main/protocols/BH-SEP.md)
 - [BH-SDP v2.2 — RAW original](https://raw.githubusercontent.com/bonushora/surgical-dev-ops/main/protocols/BH-SDP.md)
-- [BH-SEP v2.2 — caminho estável no repositório](./protocols/BH-SEP.md)
-- [BH-SDP v2.2 — caminho estável no repositório](./protocols/BH-SDP.md)
-- [BH-SEP v2.2 — tradução inglesa](./protocols/BH-SEP_EN.md)
-- [BH-SDP v2.2 — tradução inglesa](./protocols/BH-SDP_EN.md)
+- [BH-SEP v2.2 — original normativo PT-BR](./protocols/BH-SEP.md)
+- [BH-SDP v2.2 — original normativo PT-BR](./protocols/BH-SDP.md)
+- [BH-SEP v2.2 — tradução EN](./protocols/BH-SEP_EN.md)
+- [BH-SDP v2.2 — tradução EN](./protocols/BH-SDP_EN.md)
 
-### v2.3 — histórica e preservada
+### v2.3 — Histórica — preservada
 
-- [BH-SEP v2.3 — RAW original](./protocols/v2.3/BH-SEP.md)
-- [BH-SDP v2.3 — RAW original](./protocols/v2.3/BH-SDP.md)
-- [BH-SEP v2.3 — tradução inglesa](./protocols/v2.3/BH-SEP_EN.md)
-- [BH-SDP v2.3 — tradução inglesa](./protocols/v2.3/BH-SDP_EN.md)
+- [BH-SEP v2.3 — original normativo PT-BR](./protocols/v2.3/BH-SEP.md)
+- [BH-SDP v2.3 — original normativo PT-BR](./protocols/v2.3/BH-SDP.md)
+- [BH-SEP v2.3 — tradução EN](./protocols/v2.3/BH-SEP_EN.md)
+- [BH-SDP v2.3 — tradução EN](./protocols/v2.3/BH-SDP_EN.md)
 
-#### Cópia conjunta derivada da v2.3
+#### Cópias combinadas derivadas
 
 - [BH-SEP + BH-SDP v2.3 — cópia combinada PT-BR](./protocols/v2.3/BH-PROTOCOLS.md)
-- [BH-SEP + BH-SDP v2.3 — tradução inglesa combinada](./protocols/v2.3/BH-PROTOCOLS_EN.md)
-
-### v2.5 — protocolos normativos antifricção (novas missões)
-
-- [BH-SEP v2.5 — protocolo normativo PT-BR](./protocols/v2.5/BH-SEP.md)
-- [BH-SDP v2.5 — protocolo normativo PT-BR](./protocols/v2.5/BH-SDP.md)
-- [BH-SEP v2.5 — tradução inglesa](./protocols/v2.5/BH-SEP_EN.md)
-- [BH-SDP v2.5 — tradução inglesa](./protocols/v2.5/BH-SDP_EN.md)
-- [BH-SEP + BH-SDP v2.5 — cópia integrada RAW PT-BR](./protocols/v2.5/BH-PROTOCOLS.md)
-- [BH-SEP + BH-SDP v2.5 — cópia integrada RAW em inglês](./protocols/v2.5/BH-PROTOCOLS_EN.md)
-
-A v2.5 integra as regras antifricção aos próprios protocolos para novas missões autorizadas. Isso **não** migra nem qualifica automaticamente o runtime. O loader de contenção confiável permanece pinado na v2.4 até nova qualificação específica.
-
-### v2.6 — governança de conclusão e entrega (novas missões)
-
-- [BH-SEP.md v2.6](./protocols/v2.6/BH-SEP.md)
-- [BH-SDP.md v2.6](./protocols/v2.6/BH-SDP.md)
-- [BH-SEP_EN.md v2.6](./protocols/v2.6/BH-SEP_EN.md)
-- [BH-SDP_EN.md v2.6](./protocols/v2.6/BH-SDP_EN.md)
-- [BH-PROTOCOLS.md v2.6](./protocols/v2.6/BH-PROTOCOLS.md)
-- [BH-PROTOCOLS_EN.md v2.6](./protocols/v2.6/BH-PROTOCOLS_EN.md)
-
-A v2.6 incorpora fronteira terminal, congelamento de escopo, admissão de incursões, encerramento obrigatório e continuidade terminal aos protocolos. Aplicação documental prospectiva a missões autorizadas; o perfil protegido v2.4 permanece inalterado. Não é ativação de runtime.
-
-### v2.4 — RAW protegido com contenção integrada
-
-- [BH-SEP v2.4 — RAW original](./protocols/v2.4/BH-SEP.md)
-- [BH-SDP v2.4 — RAW original](./protocols/v2.4/BH-SDP.md)
-- [BH-SEP/BH-SDP v2.4 — adendo antifricção ratificado (PT-BR)](./protocols/v2.4/BH-ANTI-FRICTION-ADDENDUM.md)
-- [BH-SEP v2.4 — tradução inglesa](./protocols/v2.4/BH-SEP_EN.md)
-- [BH-SDP v2.4 — tradução inglesa](./protocols/v2.4/BH-SDP_EN.md)
-- [BH-SEP + BH-SDP v2.4 — cópia combinada PT-BR](./protocols/v2.4/BH-PROTOCOLS.md)
-- [BH-SEP + BH-SDP v2.4 — tradução inglesa combinada](./protocols/v2.4/BH-PROTOCOLS_EN.md)
-- [Perfil de contenção integrada — PT-BR](./protocols/v2.4/BH-CONTAINMENT-PROFILE.md)
-- [Perfil de contenção integrada — English](./protocols/v2.4/BH-CONTAINMENT-PROFILE_EN.md)
-
-O perfil protegido ativo é BH-SEP v2.4 + BH-SDP v2.4, com contenção incorporada diretamente aos RAW normativos. A v2.3 permanece como evidência histórica imutável.
+- [BH-SEP + BH-SDP v2.3 — cópia combinada EN](./protocols/v2.3/BH-PROTOCOLS_EN.md)
 
 #### Perfil operacional BH-CONTAINMENT v2.3 — histórico
 
@@ -246,6 +212,42 @@ O perfil protegido histórico v2.3 é BH-SEP v2.3 + BH-SDP v2.3 +
 BH-CONTAINMENT. Ele permanece preservado como evidência histórica imutável e
 não pode servir como fallback menos restritivo para o perfil contido ativo
 v2.4.
+
+### v2.4 — Runtime protegido ativo — contenção integrada
+
+- [BH-SEP v2.4 — original normativo PT-BR](./protocols/v2.4/BH-SEP.md)
+- [BH-SDP v2.4 — original normativo PT-BR](./protocols/v2.4/BH-SDP.md)
+- [BH-SEP/BH-SDP v2.4 — adendo antifricção ratificado (PT-BR)](./protocols/v2.4/BH-ANTI-FRICTION-ADDENDUM.md)
+- [BH-SEP v2.4 — tradução EN](./protocols/v2.4/BH-SEP_EN.md)
+- [BH-SDP v2.4 — tradução EN](./protocols/v2.4/BH-SDP_EN.md)
+- [BH-SEP + BH-SDP v2.4 — cópia combinada PT-BR](./protocols/v2.4/BH-PROTOCOLS.md)
+- [BH-SEP + BH-SDP v2.4 — cópia combinada EN](./protocols/v2.4/BH-PROTOCOLS_EN.md)
+- [Perfil de contenção integrada — PT-BR](./protocols/v2.4/BH-CONTAINMENT-PROFILE.md)
+- [Perfil de contenção integrada — English](./protocols/v2.4/BH-CONTAINMENT-PROFILE_EN.md)
+
+O perfil protegido ativo é BH-SEP v2.4 + BH-SDP v2.4, com contenção incorporada diretamente aos RAW normativos. A v2.3 permanece como evidência histórica imutável.
+
+### v2.5 — Versão documental anterior — antifricção integrada
+
+- [BH-SEP v2.5 — original normativo PT-BR](./protocols/v2.5/BH-SEP.md)
+- [BH-SDP v2.5 — original normativo PT-BR](./protocols/v2.5/BH-SDP.md)
+- [BH-SEP v2.5 — tradução EN](./protocols/v2.5/BH-SEP_EN.md)
+- [BH-SDP v2.5 — tradução EN](./protocols/v2.5/BH-SDP_EN.md)
+- [BH-SEP + BH-SDP v2.5 — cópia combinada PT-BR](./protocols/v2.5/BH-PROTOCOLS.md)
+- [BH-SEP + BH-SDP v2.5 — cópia combinada EN](./protocols/v2.5/BH-PROTOCOLS_EN.md)
+
+A v2.5 integra as regras antifricção aos próprios protocolos para novas missões autorizadas. Isso **não** migra nem qualifica automaticamente o runtime. O loader de contenção confiável permanece pinado na v2.4 até nova qualificação específica.
+
+### v2.6 — Versão documental atual — conclusão e entrega
+
+- [BH-SEP v2.6 — original normativo PT-BR](./protocols/v2.6/BH-SEP.md)
+- [BH-SDP v2.6 — original normativo PT-BR](./protocols/v2.6/BH-SDP.md)
+- [BH-SEP v2.6 — tradução EN](./protocols/v2.6/BH-SEP_EN.md)
+- [BH-SDP v2.6 — tradução EN](./protocols/v2.6/BH-SDP_EN.md)
+- [BH-SEP + BH-SDP v2.6 — cópia combinada PT-BR](./protocols/v2.6/BH-PROTOCOLS.md)
+- [BH-SEP + BH-SDP v2.6 — cópia combinada EN](./protocols/v2.6/BH-PROTOCOLS_EN.md)
+
+A v2.6 incorpora fronteira terminal, congelamento de escopo, admissão de incursões, encerramento obrigatório e continuidade terminal aos protocolos. Aplicação documental prospectiva a missões autorizadas; o perfil protegido v2.4 permanece inalterado. Não é ativação de runtime.
 
 Versões futuras devem usar novos caminhos versionados e não podem sobrescrever ou
 redirecionar os RAW originais. Consulte [Preservação dos Protocolos](./protocols/README.md)

@@ -183,62 +183,28 @@ identifies the customer surface. The documented active normative profile is
 BH-SEP/BH-SDP v2.4 with integrated containment. Updating documentation alone
 does not qualify or switch a deployed runtime.
 
-### v2.2 — historical and preserved
+v2.6 is the latest documentary version for newly authorized missions; the active protected profile remains v2.4.
+
+### v2.2 — Historical — preserved
 
 - [BH-SEP v2.2 — original RAW](https://raw.githubusercontent.com/bonushora/surgical-dev-ops/main/protocols/BH-SEP.md)
 - [BH-SDP v2.2 — original RAW](https://raw.githubusercontent.com/bonushora/surgical-dev-ops/main/protocols/BH-SDP.md)
-- [BH-SEP v2.2 — stable repository path](./protocols/BH-SEP.md)
-- [BH-SDP v2.2 — stable repository path](./protocols/BH-SDP.md)
-- [BH-SEP v2.2 — English translation](./protocols/BH-SEP_EN.md)
-- [BH-SDP v2.2 — English translation](./protocols/BH-SDP_EN.md)
+- [BH-SEP v2.2 — normative original PT-BR](./protocols/BH-SEP.md)
+- [BH-SDP v2.2 — normative original PT-BR](./protocols/BH-SDP.md)
+- [BH-SEP v2.2 — EN translation](./protocols/BH-SEP_EN.md)
+- [BH-SDP v2.2 — EN translation](./protocols/BH-SDP_EN.md)
 
-### v2.3 — historical and preserved
+### v2.3 — Historical — preserved
 
-- [BH-SEP v2.3 — original RAW](./protocols/v2.3/BH-SEP.md)
-- [BH-SDP v2.3 — original RAW](./protocols/v2.3/BH-SDP.md)
-- [BH-SEP v2.3 — English translation](./protocols/v2.3/BH-SEP_EN.md)
-- [BH-SDP v2.3 — English translation](./protocols/v2.3/BH-SDP_EN.md)
+- [BH-SEP v2.3 — normative original PT-BR](./protocols/v2.3/BH-SEP.md)
+- [BH-SDP v2.3 — normative original PT-BR](./protocols/v2.3/BH-SDP.md)
+- [BH-SEP v2.3 — EN translation](./protocols/v2.3/BH-SEP_EN.md)
+- [BH-SDP v2.3 — EN translation](./protocols/v2.3/BH-SDP_EN.md)
 
-#### Derived joint copy of v2.3
+#### Derived combined copies
 
 - [BH-SEP + BH-SDP v2.3 — combined PT-BR copy](./protocols/v2.3/BH-PROTOCOLS.md)
-- [BH-SEP + BH-SDP v2.3 — combined English translation](./protocols/v2.3/BH-PROTOCOLS_EN.md)
-
-### v2.5 — normative anti-friction protocol texts (new missions)
-
-- [BH-SEP v2.5 — Portuguese normative protocol](./protocols/v2.5/BH-SEP.md)
-- [BH-SDP v2.5 — Portuguese normative protocol](./protocols/v2.5/BH-SDP.md)
-- [BH-SEP v2.5 — English translation](./protocols/v2.5/BH-SEP_EN.md)
-- [BH-SDP v2.5 — English translation](./protocols/v2.5/BH-SDP_EN.md)
-- [BH-SEP + BH-SDP v2.5 — combined PT-BR RAW copy](./protocols/v2.5/BH-PROTOCOLS.md)
-- [BH-SEP + BH-SDP v2.5 — combined English RAW copy](./protocols/v2.5/BH-PROTOCOLS_EN.md)
-
-v2.5 integrates anti-friction requirements into the protocol texts themselves. This is a normative documentation update for newly authorized missions, **not** a runtime migration or qualification. The trusted containment loader remains pinned to the v2.4 profile until separately qualified.
-
-### v2.6 — completion and delivery governance (new missions)
-
-- [BH-SEP.md v2.6](./protocols/v2.6/BH-SEP.md)
-- [BH-SDP.md v2.6](./protocols/v2.6/BH-SDP.md)
-- [BH-SEP_EN.md v2.6](./protocols/v2.6/BH-SEP_EN.md)
-- [BH-SDP_EN.md v2.6](./protocols/v2.6/BH-SDP_EN.md)
-- [BH-PROTOCOLS.md v2.6](./protocols/v2.6/BH-PROTOCOLS.md)
-- [BH-PROTOCOLS_EN.md v2.6](./protocols/v2.6/BH-PROTOCOLS_EN.md)
-
-v2.6 integrates terminal boundaries, scope freeze, incursion admission, mandatory closure, and terminal continuity into the protocols. Prospective documentary application to authorized missions only; the protected v2.4 profile remains unchanged. This is not runtime activation.
-
-### v2.4 — protected containment-integrated RAW
-
-- [BH-SEP v2.4 — original RAW](./protocols/v2.4/BH-SEP.md)
-- [BH-SDP v2.4 — original RAW](./protocols/v2.4/BH-SDP.md)
-- [BH-SEP/BH-SDP v2.4 — ratified anti-friction addendum (PT-BR)](./protocols/v2.4/BH-ANTI-FRICTION-ADDENDUM.md)
-- [BH-SEP v2.4 — English translation](./protocols/v2.4/BH-SEP_EN.md)
-- [BH-SDP v2.4 — English translation](./protocols/v2.4/BH-SDP_EN.md)
-- [BH-SEP + BH-SDP v2.4 — combined PT-BR copy](./protocols/v2.4/BH-PROTOCOLS.md)
-- [BH-SEP + BH-SDP v2.4 — combined English translation](./protocols/v2.4/BH-PROTOCOLS_EN.md)
-- [Integrated containment profile — PT-BR](./protocols/v2.4/BH-CONTAINMENT-PROFILE.md)
-- [Integrated containment profile — English](./protocols/v2.4/BH-CONTAINMENT-PROFILE_EN.md)
-
-The active protected profile is BH-SEP v2.4 + BH-SDP v2.4 with containment integrated directly into the normative RAW. v2.3 remains immutable historical evidence.
+- [BH-SEP + BH-SDP v2.3 — combined EN copy](./protocols/v2.3/BH-PROTOCOLS_EN.md)
 
 #### Historical v2.3 BH-CONTAINMENT operational profile
 
@@ -251,6 +217,42 @@ The historical v2.3 protected profile is BH-SEP v2.3 + BH-SDP v2.3 +
 BH-CONTAINMENT. It remains preserved as immutable historical evidence and must
 not be used as a less restrictive fallback for the active v2.4 contained
 profile.
+
+### v2.4 — Active protected runtime — integrated containment
+
+- [BH-SEP v2.4 — normative original PT-BR](./protocols/v2.4/BH-SEP.md)
+- [BH-SDP v2.4 — normative original PT-BR](./protocols/v2.4/BH-SDP.md)
+- [BH-SEP/BH-SDP v2.4 — ratified anti-friction addendum (PT-BR)](./protocols/v2.4/BH-ANTI-FRICTION-ADDENDUM.md)
+- [BH-SEP v2.4 — EN translation](./protocols/v2.4/BH-SEP_EN.md)
+- [BH-SDP v2.4 — EN translation](./protocols/v2.4/BH-SDP_EN.md)
+- [BH-SEP + BH-SDP v2.4 — combined PT-BR copy](./protocols/v2.4/BH-PROTOCOLS.md)
+- [BH-SEP + BH-SDP v2.4 — combined EN copy](./protocols/v2.4/BH-PROTOCOLS_EN.md)
+- [Integrated containment profile — PT-BR](./protocols/v2.4/BH-CONTAINMENT-PROFILE.md)
+- [Integrated containment profile — English](./protocols/v2.4/BH-CONTAINMENT-PROFILE_EN.md)
+
+The active protected profile is BH-SEP v2.4 + BH-SDP v2.4 with containment integrated directly into the normative RAW. v2.3 remains immutable historical evidence.
+
+### v2.5 — Previous documentary version — integrated anti-friction
+
+- [BH-SEP v2.5 — normative original PT-BR](./protocols/v2.5/BH-SEP.md)
+- [BH-SDP v2.5 — normative original PT-BR](./protocols/v2.5/BH-SDP.md)
+- [BH-SEP v2.5 — EN translation](./protocols/v2.5/BH-SEP_EN.md)
+- [BH-SDP v2.5 — EN translation](./protocols/v2.5/BH-SDP_EN.md)
+- [BH-SEP + BH-SDP v2.5 — combined PT-BR copy](./protocols/v2.5/BH-PROTOCOLS.md)
+- [BH-SEP + BH-SDP v2.5 — combined EN copy](./protocols/v2.5/BH-PROTOCOLS_EN.md)
+
+v2.5 integrates anti-friction requirements into the protocol texts themselves. This is a normative documentation update for newly authorized missions, **not** a runtime migration or qualification. The trusted containment loader remains pinned to the v2.4 profile until separately qualified.
+
+### v2.6 — Current documentary version — completion and delivery
+
+- [BH-SEP v2.6 — normative original PT-BR](./protocols/v2.6/BH-SEP.md)
+- [BH-SDP v2.6 — normative original PT-BR](./protocols/v2.6/BH-SDP.md)
+- [BH-SEP v2.6 — EN translation](./protocols/v2.6/BH-SEP_EN.md)
+- [BH-SDP v2.6 — EN translation](./protocols/v2.6/BH-SDP_EN.md)
+- [BH-SEP + BH-SDP v2.6 — combined PT-BR copy](./protocols/v2.6/BH-PROTOCOLS.md)
+- [BH-SEP + BH-SDP v2.6 — combined EN copy](./protocols/v2.6/BH-PROTOCOLS_EN.md)
+
+v2.6 integrates terminal boundaries, scope freeze, incursion admission, mandatory closure, and terminal continuity into the protocols. Prospective documentary application to authorized missions only; the protected v2.4 profile remains unchanged. This is not runtime activation.
 
 Future versions must use new versioned paths and must not overwrite or redirect
 the original RAW artifacts. See [Protocol Preservation](./protocols/README.md)
