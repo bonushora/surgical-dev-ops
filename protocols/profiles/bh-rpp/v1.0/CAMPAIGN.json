@@ -1,0 +1,53 @@
+{
+  "schema": "bh.research_publisher.campaign.v1",
+  "id": "BH-RESEARCH-PUBLISHER-v1",
+  "deliverable": "BH-ResearchPublisher v1",
+  "normative": {
+    "sep": "2.6",
+    "sdp": "2.6",
+    "rpp": "1.0",
+    "protectedRuntime": "2.4 unchanged"
+  },
+  "scope": [
+    "R1: document integrations and verify account consent, sandbox access and route selection",
+    "R2: implement one-command manifest-based runner with default read-only plan and explicit bound approval for effects",
+    "R3: test synthetic/sandbox recovery, concurrency, duplicate prevention, credential isolation and negative paths",
+    "R4: qualify workflow and human experience; verify external effects actually observed and produce one terminal report"
+  ],
+  "mandatoryAcceptance": [
+    "bilingual review evidence and immutable manifest binding",
+    "exactly one eligible Zenodo route per version",
+    "durable reconciliation before retry; no duplicate effect in qualified scenarios",
+    "sandbox and production credentials separated and mediated",
+    "no unauthorized release, disclosure, deployment or commercial workflow",
+    "GitHub, Zenodo, DataCite and ORCID verification independently evidenced; simulated results separately labeled",
+    "one-command flow with one bounded approval per real publication after setup; no real publication under this campaign alone",
+    "report mandatory criteria, unresolved gaps and terminal status"
+  ],
+  "exclusions": [
+    "real research publication without separate explicit authorization",
+    "commercial release",
+    "protected-runtime migration",
+    "protocol v2.7",
+    "paid service"
+  ],
+  "budget": {
+    "additionalCostBRL": 0,
+    "frontiers": 4,
+    "maxEquivalentAttemptsWithoutProgress": 2,
+    "scopeExpansion": "requires explicit human approval"
+  },
+  "terminal": {
+    "success": "CLOSED_QUALIFIED",
+    "blocked": "BLOCKED",
+    "closedNextStep": "NONE_CLOSED"
+  },
+  "initialEvidence": {
+    "documentaryInterfaces": "DOCUMENTED",
+    "accountConsent": "NOT_VERIFIED",
+    "implementation": "NOT_EXECUTED",
+    "sandbox": "NOT_EXECUTED",
+    "productionPublication": "NOT_AUTHORIZED",
+    "status": "OPEN"
+  }
+}

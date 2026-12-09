@@ -130,6 +130,14 @@ v2.5 governs newly authorized assistant missions that select this normative vers
 
 v2.6 integrates terminal boundaries, scope freeze, incursion admission, mandatory closure, and terminal continuity into the protocols. Prospective documentary application to authorized missions only; the protected v2.4 profile remains unchanged. This is not runtime activation.
 
+## Specialized profiles — separate versioning
+
+BH-RPP v1.0 specializes BH-SEP/BH-SDP v2.6 for bounded scientific publication. It is documentary only; it does not migrate the protected runtime or authorize actual publication.
+
+- [BH-RPP v1.0 — normative original PT-BR](./profiles/bh-rpp/v1.0/BH-RPP.md)
+- [BH-RPP v1.0 — EN translation](./profiles/bh-rpp/v1.0/BH-RPP_EN.md)
+- [BH-ResearchPublisher v1 — bounded campaign contract](./profiles/bh-rpp/v1.0/CAMPAIGN.json)
+
 ## Future protocol versions
 
 Future versions must be introduced at new versioned paths, for example:
