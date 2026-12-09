@@ -138,6 +138,14 @@ BH-RPP v1.0 specializes BH-SEP/BH-SDP v2.6 for bounded scientific publication. I
 - [BH-RPP v1.0 — EN translation](./profiles/bh-rpp/v1.0/BH-RPP_EN.md)
 - [BH-ResearchPublisher v1 — bounded campaign contract](./profiles/bh-rpp/v1.0/CAMPAIGN.json)
 
+### BH-RPP v1.1 — DOI pre-reservation and bounded derivation
+
+The v1.0 originals and campaign baseline remain preserved. v1.1 adds mandatory DOI pre-reservation and controlled insertion for the bilingual DOI-bearing workflow, without expanding the four-frontier campaign or authorizing production publication.
+
+- [BH-RPP v1.1 — normative original PT-BR](./profiles/bh-rpp/v1.1/BH-RPP.md)
+- [BH-RPP v1.1 — EN translation](./profiles/bh-rpp/v1.1/BH-RPP_EN.md)
+- [BH-ResearchPublisher v1 — revised campaign contract](./profiles/bh-rpp/v1.1/CAMPAIGN.json)
+
 ## Future protocol versions
 
 Future versions must be introduced at new versioned paths, for example:
