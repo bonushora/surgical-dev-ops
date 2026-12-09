@@ -249,6 +249,10 @@ jobs:
         run: |
           node -e "const fs=require('fs'); const log=fs.readFileSync('native-test.log','utf8'); console.log(log); const lines=log.split(/\r?\n/); const selected=lines.filter((line)=>/✖|not ok|AssertionError|ERR_ASSERTION|UNSUPPORTED|unsafe or ambiguous|O_NOFOLLOW|ENOENT|EINVAL|EPERM|EACCES|workspace mismatch|canonical|durability|journal|lock|SDO_WINDOWS_NATIVE_PROBE/i.test(line)); const diagnostic=(selected.length?selected.slice(-140):lines.slice(-140)).join(' | '); const escaped=diagnostic.replace(/%/g,'%25').replace(/\r/g,'%0D').replace(/\n/g,'%0A'); console.log('::error title=Native conformance diagnostics::'+escaped);"
 
+      - name: Audit locked npm dependency vulnerabilities
+        if: always() && matrix.os == 'ubuntu-latest'
+        run: npm audit --omit=dev --audit-level=high --json
+
       - name: Observe physical qualification checkout
         id: observed_checkout
         if: always()

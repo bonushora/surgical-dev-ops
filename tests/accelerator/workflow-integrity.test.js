@@ -253,3 +253,14 @@ test('qualification evidence uses observed checkout SHA rather than a second cop
   assert.match(step, /echo "sha=\$checked_out_sha" >> "\$GITHUB_OUTPUT"/);
   assert.match(workflow, /CHECKED_OUT_SHA: \$\{\{ steps\.observed_checkout\.outputs\.sha \}\}/);
 });
+
+test('known high and critical npm vulnerabilities block the Linux security gate', () => {
+  const workflow = source();
+  const start = workflow.indexOf('- name: Audit locked npm dependency vulnerabilities');
+  const end = workflow.indexOf('- name: Observe physical qualification checkout');
+  assert.ok(start >= 0 && start < end);
+  const step = workflow.slice(start, end);
+  assert.match(step, /if: always\(\) && matrix\.os == 'ubuntu-latest'/);
+  assert.match(step, /run: npm audit --omit=dev --audit-level=high --json/);
+  assert.doesNotMatch(step, /continue-on-error|\|\| true/);
+});
