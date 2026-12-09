@@ -35,7 +35,9 @@ function requireTarget(target) {
 
 function invoke(operation, target, input) {
   const physicalTarget = requireTarget(target);
-  const result = spawnSync(defaultWindowsNativeDurabilityBridge.helperPath, [operation, physicalTarget], {
+  const helper = defaultWindowsNativeDurabilityBridge.helperPath;
+  if (!helper) throw new Error('Store-integrity Windows private key helper is unavailable or unsafe.');
+  const result = spawnSync(helper, [operation, physicalTarget], {
     shell: false, windowsHide: true, input,
     stdio: [input === undefined ? 'ignore' : 'pipe', 'pipe', 'pipe'],
     timeout: 15000, maxBuffer: MAX_BYTES + 4096
