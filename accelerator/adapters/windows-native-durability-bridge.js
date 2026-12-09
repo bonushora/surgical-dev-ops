@@ -71,8 +71,12 @@ function createWindowsNativeDurabilityBridge({
   function available() {
     if (platform !== 'win32') return false;
     try {
-      const stat = fsPort.statSync(resolvedHelper);
-      return stat.isFile();
+      const stat = fsPort.lstatSync(resolvedHelper);
+      if (!stat.isFile() || stat.isSymbolicLink() || stat.nlink !== 1) return false;
+      const physical = fsPort.realpathSync.native
+        ? fsPort.realpathSync.native(resolvedHelper)
+        : fsPort.realpathSync(resolvedHelper);
+      return physical === resolvedHelper;
     } catch {
       return false;
     }

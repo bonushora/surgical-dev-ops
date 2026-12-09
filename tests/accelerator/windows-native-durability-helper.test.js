@@ -36,4 +36,8 @@ test('native helper source is bounded to fixed filesystem primitives and has no 
   assert.match(source, /FILE_FLAG_OPEN_REPARSE_POINT/);
   assert.doesNotMatch(source, /CreateProcess|WinExec|ShellExecute|system\s*\(/);
   assert.equal((source.match(/flush-directory/g) || []).length, 1);
+  assert.match(source, /GetFinalPathNameByHandleW/);
+  assert.match(source, /!openPrivateKeyParent\(subject, parent\)/);
+  assert.equal((source.match(/!exactLocalPath\(handle\.value, subject\)/g) || []).length, 2);
+
 });
