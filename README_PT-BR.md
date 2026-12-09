@@ -15,18 +15,20 @@ mutação e tratamento de falhas permanecem governados por contratos determinís
 O projeto **não** afirma tornar determinístico um modelo de linguagem. Ele torna o
 sistema operacional ao redor do modelo explícito, limitado, auditável e fail-closed.
 
-## Baseline qualificado atual
+## Qualificação histórica e estado atual
 
 | Evidência | Valor |
 | --- | --- |
 | Linha de release | Surgical DevOps v2.6.0-rc.6 |
-| Commit do baseline fisicamente verificado mais recente | `24f0f1946eb795b3464b2846953e191755b9c8c3` |
-| Qualificação exact-ref histórica | Accelerator Conformance `34860826996`; Ubuntu, macOS e Windows: **PASS** |
-| Qualificação histórica por push em main | Accelerator Conformance `34862373028`; mesmo SHA e matriz nativa: **PASS** |
+| Commit do baseline histórico fisicamente verificado | `24f0f1946eb795b3464b2846953e191755b9c8c3` |
+| Qualificação exact-ref histórica | Accelerator Conformance [34860826996](https://github.com/bonushora/surgical-dev-ops/actions/runs/34860826996); Ubuntu, macOS e Windows: **PASS** |
+| Qualificação histórica por push em main | Accelerator Conformance [34862373028](https://github.com/bonushora/surgical-dev-ops/actions/runs/34862373028); mesmo SHA histórico e matriz nativa: **PASS** |
 | Limitação histórica dos artefatos | Zero artefatos retidos; os totais canônicos não foram retidos de forma legível por máquina |
 | Política atual de binding da revisão | `RUNTIME_EXACT_SHA_EVIDENCE`; a tupla final SHA/run/artefatos é produzida externamente pelo CI |
 | Revisão externa de engenharia | **NÃO CONCLUÍDA**; release não está autorizado |
-| Protocolos normativos ativos | BH-SEP v2.4 + BH-SDP v2.4; contenção integrada ao RAW |
+| Perfil normativo do runtime protegido | BH-SEP/BH-SDP v2.4; contenção integrada ao RAW (sem migração implícita) |
+| Protocolos documentais prospectivos | BH-SEP/BH-SDP v2.6 para novas missões autorizadas (não ativa o runtime) |
+| `main` atual | [HEAD da branch](https://github.com/bonushora/surgical-dev-ops/commits/main) evolui separadamente das evidências históricas desta tabela; não inferir qualificação do HEAD atual apenas deste histórico |
 
 A trilha completa, incluindo os runs que falharam antes do baseline verde, está em
 [Evidências de Engenharia](./docs/ENGINEERING_EVIDENCE.md).
@@ -101,11 +103,9 @@ do workspace, abrem um índice de descoberta governado, aplicam inspeção de
 conteúdo sensível antes de exposição ao provider, avaliam microleituras contra um
 envelope de tarefa limitado e registram auditoria sem conteúdo.
 
-Para engenharia avançada de repositório, OpenAI Codex é o agente de referência
-recomendado e o alvo mais próximo do ciclo conversacional completo de
-desenvolvimento. Essa recomendação não concede autoridade privilegiada nem
-alega superioridade comparativa universal. Consulte o
+As recomendações específicas de provedores e seus limites de autoridade estão no
 [guia bilíngue de seleção de agentes de IA](./docs/AI_PROVIDER_SELECTION_PT-BR.md).
+Este README não concede autoridade operacional privilegiada a nenhum provedor.
 
 O modo ENGINEER acrescenta uma proposta imutável vinculada ao alvo READ_FILE e
 ao SHA-256 BEFORE realmente observados. O fluxo para obrigatoriamente em
@@ -116,15 +116,23 @@ explícita e separada.
 
 Runtime declarado: Node.js `>=24.18.0`.
 
+O exemplo abaixo exige o arquivo beta `surgical-dev-ops-2.6.0-rc.6.tgz`
+fornecido e verificado separadamente no diretório atual. Este README **não**
+oferece um download público do arquivo nem autoriza instalação a partir do
+registro npm. Com o arquivo em mãos, não é necessário checkout do código-fonte
+para os comandos de cliente:
+
 ```bash
-npm install -g surgical-dev-ops
-surgical-devops --version
-surgical-devops --help
-surgical-devops
+npm install -g ./surgical-dev-ops-2.6.0-rc.6.tgz
+surgical init --profile developer
+surgical doctor
+surgical start
+surgical demo
 ```
 
-Para executar a integração governada com o Codex SDK usando o mesmo comando no
-Linux, macOS e Windows:
+Para executar a integração governada com o Codex SDK a partir de um checkout do
+código-fonte (com dependências instaladas), use o mesmo script npm no Linux,
+macOS e Windows:
 
 ```bash
 npm run start:codex
@@ -134,7 +142,9 @@ Esse caminho usa a autenticação local do Codex já configurada na máquina. O
 Codex permanece somente cognitivo e `read-only`; mutações físicas continuam
 passando pelos adapters governados do Surgical DevOps.
 
-O executável de compatibilidade `surgical` também é fornecido. Para executar a suíte:
+Os exemplos de cliente usam `surgical`. O comando `surgical-devops` é um alias
+do mesmo executável declarado em `package.json`; os dois respeitam a mesma
+fronteira de autoridade.
 
 Na primeira execução em um terminal humano, um onboarding bilíngue seleciona uma
 das três experiências fornecidas pela mesma instalação: `NATURAL`, `ENGINEER` ou
@@ -261,6 +271,7 @@ e a [ADR-018](./docs/adr/ADR-018-immutable-protocol-raw-and-international-docume
 - [Autoridade Humana — ADR-006](./docs/adr/ADR-006-authenticated-human-authority-boundary.md)
 - [Journal e Recovery — ADR-007](./docs/adr/ADR-007-governed-mutation-transaction-recovery.md)
 - [Adapter Windows — ADR-008](./docs/adr/ADR-008-windows-native-filesystem-safety-durability.md)
+- [CAS estrito condicionado à identidade física — ADR-009](./docs/adr/ADR-009-strict-physical-identity-conditional-cas-boundary.md)
 - [Autoridade Content-Addressed — ADR-010](./docs/adr/ADR-010-governed-content-addressed-workspace-authority.md)
 - [Modos de Interação — ADR-011](./docs/adr/ADR-011-intent-driven-orchestration-user-modes.md)
 - [Comportamento Governado da IA — ADR-014](./docs/adr/ADR-014-governed-ai-behavior-contract.md)
@@ -275,7 +286,7 @@ e a [ADR-018](./docs/adr/ADR-018-immutable-protocol-raw-and-international-docume
 - Não torna determinístico o raciocínio probabilístico do modelo.
 - Não afirma durabilidade universal contra perda física de energia.
 - `POWER_LOSS_VALIDATED` permanece falso até qualificação física específica.
-- O CAS estrito de pathname permanece não qualificado conforme a ADR-009.
+- O CAS estrito de pathname permanece não qualificado conforme a [ADR-009](./docs/adr/ADR-009-strict-physical-identity-conditional-cas-boundary.md).
 - Windows, Linux e macOS não possuem primitivas de isolamento idênticas.
 - Revisão adversarial externa permanece uma qualificação separada.
 - O desafio externo reproduzível está disponível em
