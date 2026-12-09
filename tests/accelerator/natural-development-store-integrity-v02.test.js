@@ -317,7 +317,7 @@ test('private key is exclusively created and unsafe permissions block current au
     const duplicate = path.join(value.fixtureRoot, 'key-hardlink');
     fs.linkSync(target, duplicate);
     try {
-      assert.throws(() => native.readPrivateKey(target), /unsafe|unavailable/i);
+      assert.throws(() => native.readPrivateKey(target), /READ_PRIVATE_KEY_ACL/);
     } finally {
       fs.unlinkSync(duplicate);
     }
@@ -333,8 +333,12 @@ test('private key is exclusively created and unsafe permissions block current au
         ['read-private-key', path.join(alias, 'private-key.pkcs8.pem')],
         { shell: false, windowsHide: true, timeout: 15000, maxBuffer: 65536 });
       assert.ifError(result.error);
-      if (Buffer.isBuffer(result.stdout)) result.stdout.fill(0);
-      assert.equal(result.status, 2, 'native helper must refuse an aliased parent');
+      try {
+        assert.equal(result.status, 2, 'native helper must refuse an aliased parent');
+        assert.equal(JSON.parse(result.stdout.toString('utf8')).operation, 'READ_PRIVATE_KEY_PARENT');
+      } finally {
+        if (Buffer.isBuffer(result.stdout)) result.stdout.fill(0);
+      }
     } finally {
       fs.unlinkSync(alias);
     }
@@ -349,6 +353,7 @@ test('private key is exclusively created and unsafe permissions block current au
           timeout: 15000, maxBuffer: 65536 });
       assert.ifError(result.error);
       assert.equal(result.status, 2, 'native helper must refuse aliased creation');
+      assert.equal(JSON.parse(result.stdout.toString('utf8')).operation, 'CREATE_PRIVATE_KEY_PARENT');
       assert.equal(fs.existsSync(path.join(empty, 'private-key.pkcs8.pem')), false);
     } finally {
       fs.unlinkSync(redirected);

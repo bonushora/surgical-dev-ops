@@ -223,7 +223,7 @@ bool verifyPrivateKeyHandle(HANDLE handle, PSID user) {
 int createPrivateKey(const std::wstring& subject) {
   if (!privateKeyName(subject)) return fail(L"CREATE_PRIVATE_KEY", ERROR_INVALID_PARAMETER);
   ScopedHandle parent;
-  if (!openPrivateKeyParent(subject, parent)) return fail(L"CREATE_PRIVATE_KEY", ERROR_ACCESS_DENIED);
+  if (!openPrivateKeyParent(subject, parent)) return fail(L"CREATE_PRIVATE_KEY_PARENT", ERROR_ACCESS_DENIED);
   std::vector<BYTE> userBuffer;
   PSID user = nullptr;
   if (!currentUserSid(userBuffer, user)) return fail(L"CREATE_PRIVATE_KEY", ERROR_ACCESS_DENIED);
@@ -249,10 +249,12 @@ int createPrivateKey(const std::wstring& subject) {
   }
   ScopedHandle handle{CreateFileW(subject.c_str(), GENERIC_READ | GENERIC_WRITE | READ_CONTROL,
     0, &attributes, CREATE_NEW, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_OPEN_REPARSE_POINT, nullptr)};
-  if (handle.value == INVALID_HANDLE_VALUE || !exactLocalPath(handle.value, subject) ||
-      !verifyPrivateKeyHandle(handle.value, user)) {
+  const wchar_t* failedStage = handle.value == INVALID_HANDLE_VALUE ? L"CREATE_PRIVATE_KEY_OPEN" :
+    !exactLocalPath(handle.value, subject) ? L"CREATE_PRIVATE_KEY_PATH" :
+    !verifyPrivateKeyHandle(handle.value, user) ? L"CREATE_PRIVATE_KEY_ACL" : nullptr;
+  if (failedStage) {
     SecureZeroMemory(bytes.data(), bytes.size());
-    return fail(L"CREATE_PRIVATE_KEY", ERROR_ACCESS_DENIED);
+    return fail(failedStage, ERROR_ACCESS_DENIED);
   }
   DWORD written = 0;
   const BOOL wrote = WriteFile(handle.value, bytes.data(), static_cast<DWORD>(count), &written, nullptr);
@@ -269,16 +271,16 @@ int createPrivateKey(const std::wstring& subject) {
 int readPrivateKey(const std::wstring& subject) {
   if (!privateKeyName(subject)) return fail(L"READ_PRIVATE_KEY", ERROR_INVALID_PARAMETER);
   ScopedHandle parent;
-  if (!openPrivateKeyParent(subject, parent)) return fail(L"READ_PRIVATE_KEY", ERROR_ACCESS_DENIED);
+  if (!openPrivateKeyParent(subject, parent)) return fail(L"READ_PRIVATE_KEY_PARENT", ERROR_ACCESS_DENIED);
   std::vector<BYTE> userBuffer;
   PSID user = nullptr;
   if (!currentUserSid(userBuffer, user)) return fail(L"READ_PRIVATE_KEY", ERROR_ACCESS_DENIED);
   ScopedHandle handle{CreateFileW(subject.c_str(), GENERIC_READ | READ_CONTROL,
     FILE_SHARE_READ, nullptr, OPEN_EXISTING, FILE_FLAG_OPEN_REPARSE_POINT, nullptr)};
-  if (handle.value == INVALID_HANDLE_VALUE || !exactLocalPath(handle.value, subject) ||
-      !verifyPrivateKeyHandle(handle.value, user)) {
-    return fail(L"READ_PRIVATE_KEY", ERROR_ACCESS_DENIED);
-  }
+  const wchar_t* failedStage = handle.value == INVALID_HANDLE_VALUE ? L"READ_PRIVATE_KEY_OPEN" :
+    !exactLocalPath(handle.value, subject) ? L"READ_PRIVATE_KEY_PATH" :
+    !verifyPrivateKeyHandle(handle.value, user) ? L"READ_PRIVATE_KEY_ACL" : nullptr;
+  if (failedStage) return fail(failedStage, ERROR_ACCESS_DENIED);
   LARGE_INTEGER size{};
   if (!GetFileSizeEx(handle.value, &size) || size.QuadPart <= 0 ||
       size.QuadPart > MAX_PRIVATE_KEY_BYTES) return fail(L"READ_PRIVATE_KEY", ERROR_INVALID_DATA);
