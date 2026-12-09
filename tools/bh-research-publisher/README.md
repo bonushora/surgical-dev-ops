@@ -23,3 +23,9 @@ Candidato local da R2, somente leitura e offline. O comando acima valida estrutu
 `reservation-model.js` models intent, draft binding, reservation intent and DOI binding against exclusively synthetic observations. It deliberately blocks ambiguous retries, unowned drafts, mismatched identities and production inputs. Proposed states are not persisted by this module; the JSON round-trip regression test is not durable journal qualification. No real remote identity, reservation, authorization, sandbox or recovery claim follows. A trusted durable journal, mediated adapters, concurrency control and physical account readback remain mandatory.
 
 O modelo não executa efeitos nem persiste o journal. A retomada simulada é distinta da recuperação física; credenciais, adaptadores e qualificação externa permanecem pendentes.
+
+## Local synthetic journal / Journal sintético local
+
+`synthetic-journal.js` persists proposed synthetic transitions in a bounded append-only JSONL file, with exclusive local lock, file fsync, hash chaining, replay validation and readback. Corrupt/partial history or a stale lock blocks further writes; no automatic lock clearing. The directory must be trusted and private. Hashes provide consistency, not authenticity. File fsync does not establish directory durability across power loss; production concurrency, authorization, trusted storage and native durability remain unqualified. This module has no remote effects and is not wired into the read-only CLI.
+
+O journal local é experimental: testa reabertura, integridade e recusa de ambiguidades sem efeitos externos. Não comprova recuperação real no Zenodo nem durabilidade em falha de energia.
