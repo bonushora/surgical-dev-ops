@@ -78,11 +78,89 @@ function createGovernedProjectMemory(binding) {
   });
 }
 
+function exactKeys(value, keys, label) {
+  if (!value || typeof value !== 'object' || Array.isArray(value) ||
+      JSON.stringify(Object.keys(value).sort()) !== JSON.stringify([...keys].sort())) {
+    throw new Error(label + ' has an unexpected or missing field.');
+  }
+}
+
+function validateRecord(memory, record) {
+  exactKeys(record, ['schema', 'recordId', 'project', 'memoryClass', 'source',
+    'content', 'evidenceBinding', 'createdAt', 'authoritative', 'hypothesis',
+    'approvalAuthority', 'operationalAuthority', 'mutationAuthority'], 'Memory record');
+  if (record.schema !== RECORD_SCHEMA ||
+      record.project !== memory.projectBinding.physicalWorkspaceIdentity ||
+      !CLASSES.includes(record.memoryClass) ||
+      record.approvalAuthority !== false || record.operationalAuthority !== false ||
+      record.mutationAuthority !== false ||
+      record.hypothesis !== (record.memoryClass === 'COGNITIVE_SUMMARY') ||
+      typeof record.authoritative !== 'boolean' ||
+      (record.authoritative && record.memoryClass !== 'ARCHITECTURAL_DECISION')) {
+    throw new Error('Memory record is malformed, unbound or claims authority.');
+  }
+  const content = required(record.content, 'Memory content');
+  const source = required(record.source, 'Memory source');
+  if (content !== record.content || source !== record.source || content.length > MAX_CONTENT_CHARS) {
+    throw new Error('Memory record content or source is not canonical or exceeds its bound.');
+  }
+  rejectSecrets(content);
+  let evidenceBinding = null;
+  if (record.evidenceBinding !== null) {
+    exactKeys(record.evidenceBinding, ['repositoryHead', 'target', 'contentSha256'], 'Memory evidence binding');
+    const value = record.evidenceBinding;
+    evidenceBinding = {
+      repositoryHead: digest(value.repositoryHead, 'Evidence repository HEAD'),
+      target: required(value.target, 'Evidence target'),
+      contentSha256: digest(value.contentSha256, 'Evidence content hash')
+    };
+    if (Object.keys(evidenceBinding).some((key) => evidenceBinding[key] !== value[key])) {
+      throw new Error('Memory evidence binding is not canonical.');
+    }
+  }
+  if (record.memoryClass === 'REPOSITORY_FACT' && !evidenceBinding) {
+    throw new Error('Repository facts require an evidence binding.');
+  }
+  if (timestamp(record.createdAt) !== record.createdAt) throw new Error('Memory timestamp is not canonical.');
+  const identity = { project: record.project, memoryClass: record.memoryClass, source,
+    content, evidenceBinding, createdAt: record.createdAt };
+  const expectedId = crypto.createHash('sha256').update(JSON.stringify(identity)).digest('hex');
+  if (record.recordId !== expectedId) throw new Error('Memory record identity mismatch.');
+  // A matching digest is consistency evidence only, never source authenticity.
+  return record;
+}
+
+function validateGovernedProjectMemory(memory, expectedProject) {
+  exactKeys(memory, ['schema', 'projectBinding', 'records', 'maxRecords',
+    'persistent', 'inspectable', 'exportable', 'deletable',
+    'operationalAuthority', 'mutationAuthority'], 'Project memory');
+  exactKeys(memory.projectBinding, ['physicalWorkspaceIdentity', 'repositoryHead'], 'Project binding');
+  const binding = normalizeProjectBinding(memory.projectBinding);
+  if (memory.schema !== MEMORY_SCHEMA ||
+      binding.physicalWorkspaceIdentity !== memory.projectBinding.physicalWorkspaceIdentity ||
+      binding.repositoryHead !== memory.projectBinding.repositoryHead ||
+      (expectedProject !== undefined && binding.physicalWorkspaceIdentity !== expectedProject) ||
+      memory.maxRecords !== MAX_RECORDS || !Array.isArray(memory.records) ||
+      memory.records.length > MAX_RECORDS ||
+      memory.persistent !== true || memory.inspectable !== true ||
+      memory.exportable !== true || memory.deletable !== true ||
+      memory.operationalAuthority !== false || memory.mutationAuthority !== false) {
+    throw new Error('Project memory is malformed, unbound or claims authority.');
+  }
+  const ids = new Set();
+  for (const record of memory.records) {
+    validateRecord(memory, record);
+    if (ids.has(record.recordId)) throw new Error('Duplicate memory record identity.');
+    ids.add(record.recordId);
+  }
+  return memory;
+}
+
 function requireMemory(memory) {
   if (!memory || memory.schema !== MEMORY_SCHEMA || !Object.isFrozen(memory)) {
     throw new Error('Immutable governed project memory is required.');
   }
-  return memory;
+  return validateGovernedProjectMemory(memory);
 }
 
 function createGovernedProjectMemoryRecord(memory, input) {
@@ -144,6 +222,7 @@ function rememberGovernedProjectRecord(memory, record) {
   if (record.project !== memory.projectBinding.physicalWorkspaceIdentity) {
     throw new Error('Memory record belongs to another physical project.');
   }
+  validateRecord(memory, record);
   const retained = memory.records.filter((item) => item.recordId !== record.recordId);
   if (retained.length + 1 > MAX_RECORDS) throw new Error('Project memory record bound exceeded.');
   return deepFreeze({ ...memory, records: [...retained, record] });
@@ -187,5 +266,6 @@ module.exports = Object.freeze({
   rememberGovernedProjectRecord,
   deleteGovernedProjectRecord,
   inspectGovernedProjectMemory,
-  exportGovernedProjectMemory
+  exportGovernedProjectMemory,
+  validateGovernedProjectMemory
 });

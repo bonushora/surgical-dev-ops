@@ -88,8 +88,46 @@ test('memory APIs expose no execution provider shell network or approval authori
   assert.deepEqual(Object.keys(memoryApi).filter((key) => typeof memoryApi[key] === 'function').sort(), [
     'createGovernedProjectMemory', 'createGovernedProjectMemoryRecord',
     'deleteGovernedProjectRecord', 'exportGovernedProjectMemory',
-    'inspectGovernedProjectMemory', 'rememberGovernedProjectRecord'
+    'inspectGovernedProjectMemory', 'rememberGovernedProjectRecord',
+    'validateGovernedProjectMemory'
   ]);
   const source = fs.readFileSync(require.resolve('../../accelerator/cli/natural-governed-project-memory'), 'utf8');
   assert.doesNotMatch(source, /child_process|fetch\(|node:http|node:https|approve|authorize/);
+});
+
+test('persisted memory rejects nested authority claims and invalid record identities on reopen', (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdo-memory-poison-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const initial = memoryApi.createGovernedProjectMemory(binding());
+  const memory = memoryApi.rememberGovernedProjectRecord(initial, fact(initial));
+  store.saveGovernedProjectMemory({ stateRoot: root, memory });
+  const identity = binding().physicalWorkspaceIdentity;
+  const target = path.join(root, identity + '.json');
+  const good = fs.readFileSync(target, 'utf8');
+  for (const change of [
+    (value) => { value.records[0].approvalAuthority = true; },
+    (value) => { value.records[0].mutationAuthority = true; },
+    (value) => { value.records[0].operationalAuthority = true; },
+    (value) => { value.records[0].project = hash('other-project'); },
+    (value) => { value.records[0].content = 'Changed without updating the digest.'; },
+    (value) => { value.records[0].executionGrant = 'synthetic invalid grant'; },
+    (value) => { value.records[0].authoritative = true; },
+    (value) => { value.records.push(value.records[0]); }
+  ]) {
+    const edited = JSON.parse(good);
+    change(edited);
+    fs.writeFileSync(target, JSON.stringify(edited));
+    assert.throws(() => store.loadGovernedProjectMemory({ stateRoot: root, physicalWorkspaceIdentity: identity }), /memory|authority/i);
+  }
+  fs.writeFileSync(target, good);
+  assert.equal(store.loadGovernedProjectMemory({ stateRoot: root, physicalWorkspaceIdentity: identity }).records.length, 1);
+});
+
+test('immutable record admission rejects fabricated authority before persistence', () => {
+  const memory = memoryApi.createGovernedProjectMemory(binding());
+  const record = fact(memory);
+  const forged = Object.freeze({ ...record, operationalAuthority: true });
+  assert.throws(() => memoryApi.rememberGovernedProjectRecord(memory, forged), /authority/i);
+  const forgedMemory = Object.freeze({ ...memory, records: Object.freeze([forged]) });
+  assert.throws(() => memoryApi.inspectGovernedProjectMemory(forgedMemory, binding()), /authority/i);
 });
