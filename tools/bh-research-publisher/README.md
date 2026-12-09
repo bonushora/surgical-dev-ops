@@ -17,3 +17,9 @@ The pure text derivation helper is exercised using a synthetic DOI string only. 
 ## Português
 
 Candidato local da R2, somente leitura e offline. O comando acima valida estrutura, hashes, presença das duas línguas e marcadores DOI. O resultado PLAN_ONLY não autoriza efeitos externos. A derivação textual é testada com DOI sintético, sem modificar fontes. PDF, metadados completos, autorização vinculada, recuperação durável, contas e publicação real permanecem pendentes. Nenhuma credencial deve constar no manifesto. O programa não integra o pacote comercial atual.
+
+## Offline reservation recovery model / Modelo offline de recuperação
+
+`reservation-model.js` models intent, draft binding, reservation intent and DOI binding against exclusively synthetic observations. It deliberately blocks ambiguous retries, unowned drafts, mismatched identities and production inputs. Proposed states are not persisted by this module; the JSON round-trip regression test is not durable journal qualification. No real remote identity, reservation, authorization, sandbox or recovery claim follows. A trusted durable journal, mediated adapters, concurrency control and physical account readback remain mandatory.
+
+O modelo não executa efeitos nem persiste o journal. A retomada simulada é distinta da recuperação física; credenciais, adaptadores e qualificação externa permanecem pendentes.
