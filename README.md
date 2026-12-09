@@ -15,18 +15,20 @@ governed by deterministic contracts.
 The project does **not** claim to make a language model deterministic. It makes the
 operational system around the model explicit, bounded, auditable, and fail-closed.
 
-## Current qualified baseline
+## Historical qualification and current status
 
 | Evidence | Value |
 | --- | --- |
 | Release line | Surgical AI Control Plane product v0.1.0-beta.1 on Surgical DevOps v2.6.0-rc.6 |
-| Qualified architectural parent | `ecc87210f0ab3aee93064bba917d859e7028e706` |
+| Historical qualified architectural parent | `ecc87210f0ab3aee93064bba917d859e7028e706` |
 | Historical release-candidate baseline | `24f0f1946eb795b3464b2846953e191755b9c8c3`; preserved for the rc.6 evidence chain |
-| Historical exact-ref qualification | Accelerator Conformance `34860826996`; Ubuntu, macOS, and Windows: **PASS** |
-| Historical main-push qualification | Accelerator Conformance `34862373028`; same SHA and native matrix: **PASS** |
+| Historical exact-ref qualification | Accelerator Conformance [34860826996](https://github.com/bonushora/surgical-dev-ops/actions/runs/34860826996); Ubuntu, macOS, and Windows: **PASS** |
+| Historical main-push qualification | Accelerator Conformance [34862373028](https://github.com/bonushora/surgical-dev-ops/actions/runs/34862373028); same historical SHA and native matrix: **PASS** |
 | Review binding policy | `RUNTIME_EXACT_SHA_EVIDENCE`; CI produces the exact SHA/run/artifact tuple |
 | Product qualification | Exact feature-branch SHA, native runs, and artifact hashes are recorded by CI; no public release is authorized |
-| Active normative protocols | BH-SEP v2.4 + BH-SDP v2.4; containment integrated in RAW |
+| Protected runtime normative profile | BH-SEP/BH-SDP v2.4; containment integrated in RAW (not silently migrated) |
+| Prospective documentary protocols | BH-SEP/BH-SDP v2.6 for newly authorized missions (not runtime activation) |
+| Current `main` | [Branch HEAD](https://github.com/bonushora/surgical-dev-ops/commits/main) evolves separately from the historical SHA/run evidence above; do not infer present HEAD qualification from this table |
 
 The complete trail, including runs that failed before the green baseline, is in
 [Engineering Evidence](./docs/ENGINEERING_EVIDENCE.md).
@@ -100,11 +102,9 @@ open a governed discovery index, inspect sensitive content before provider
 exposure, evaluate micro-reads against a bounded task envelope, and record an
 audit without content.
 
-For advanced repository engineering, OpenAI Codex is the recommended reference
-agent and the closest target to the complete conversational development loop.
-This recommendation grants no privileged authority and claims no universal
-comparative superiority. See the
+Provider-specific recommendations and their non-authority limitations are in the
 [bilingual AI provider selection guide](./docs/AI_PROVIDER_SELECTION_PT-BR.md).
+No provider is assigned privileged operational authority by this README.
 
 ENGINEER mode adds an immutable proposal bound to the observed READ_FILE target
 and the actual BEFORE SHA-256. The flow must stop at
@@ -115,7 +115,11 @@ operation.
 
 Declared runtime: Node.js `>=24.18.0`.
 
-Install the supplied beta artifact; no development source checkout is required:
+The following example requires a separately supplied and verified beta archive
+named `surgical-dev-ops-2.6.0-rc.6.tgz` in the current directory. The archive
+is **not** offered as a public download by this README, and this is not an npm
+registry installation instruction. Once the archive is available, a development
+source checkout is not needed for these customer commands:
 
 ```bash
 npm install -g ./surgical-dev-ops-2.6.0-rc.6.tgz
@@ -128,8 +132,9 @@ surgical demo
 See the [customer documentation](./docs/customer/README.md) for repository
 onboarding, authority, evidence, recovery, upgrade, and removal.
 
-To run the governed Codex SDK integration with the same command on Linux,
-macOS, and Windows:
+For development from a source checkout (with dependencies installed), run the
+governed Codex SDK integration using the same npm script on Linux, macOS,
+and Windows:
 
 ```bash
 npm run start:codex
@@ -139,7 +144,9 @@ This path uses the local Codex authentication already configured on the machine.
 Codex remains cognitive-only and read-only; physical mutations continue through
 the governed Surgical DevOps adapters.
 
-The compatibility executable `surgical` is also provided. To run the suite:
+The primary customer examples use `surgical`. The `surgical-devops` command is
+an alias for the same CLI entry point, as declared by `package.json`. Neither
+name changes the authority boundary.
 
 On first launch in a human terminal, bilingual onboarding selects one of the
 three experiences provided by the same installation: `NATURAL`, `ENGINEER`, or
@@ -266,6 +273,7 @@ and [ADR-018](./docs/adr/ADR-018-immutable-protocol-raw-and-international-docume
 - [Human Authority — ADR-006](./docs/adr/ADR-006-authenticated-human-authority-boundary.md)
 - [Journal and Recovery — ADR-007](./docs/adr/ADR-007-governed-mutation-transaction-recovery.md)
 - [Windows Adapter — ADR-008](./docs/adr/ADR-008-windows-native-filesystem-safety-durability.md)
+- [Strict Physical Identity-Conditional CAS — ADR-009](./docs/adr/ADR-009-strict-physical-identity-conditional-cas-boundary.md)
 - [Content-Addressed Authority — ADR-010](./docs/adr/ADR-010-governed-content-addressed-workspace-authority.md)
 - [Interaction Modes — ADR-011](./docs/adr/ADR-011-intent-driven-orchestration-user-modes.md)
 - [Governed AI Behavior — ADR-014](./docs/adr/ADR-014-governed-ai-behavior-contract.md)
@@ -284,7 +292,7 @@ and [ADR-018](./docs/adr/ADR-018-immutable-protocol-raw-and-international-docume
 - It does not make probabilistic model reasoning deterministic.
 - It does not claim universal durability against physical power loss.
 - `POWER_LOSS_VALIDATED` remains false until specific physical qualification.
-- Strict pathname CAS remains unqualified according to ADR-009.
+- Strict pathname CAS remains unqualified under [ADR-009](./docs/adr/ADR-009-strict-physical-identity-conditional-cas-boundary.md).
 - Windows, Linux, and macOS do not have identical isolation primitives.
 - External adversarial review remains a separate qualification.
 - The reproducible external challenge is available at
