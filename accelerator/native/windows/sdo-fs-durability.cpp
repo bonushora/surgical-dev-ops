@@ -154,6 +154,44 @@ bool privateKeyName(const std::wstring& subject) {
     subject.substr(separator + 1) == L"private-key.pkcs8.pem";
 }
 
+// Compare the physical DOS path reported by the opened handle, not merely
+// the caller's lexical name. The bridge supplies a canonical local path.
+bool exactLocalPath(HANDLE handle, const std::wstring& expected) {
+  if (expected.size() < 3 || expected[1] != L':' || expected[2] != L'\\' ||
+      expected.find(L':', 2) != std::wstring::npos ||
+      expected.find(L'/') != std::wstring::npos) return false;
+  const DWORD flags = FILE_NAME_NORMALIZED | VOLUME_NAME_DOS;
+  const DWORD needed = GetFinalPathNameByHandleW(handle, nullptr, 0, flags);
+  if (needed == 0 || needed > 32768) return false;
+  std::vector<wchar_t> buffer(static_cast<size_t>(needed) + 1);
+  const DWORD length = GetFinalPathNameByHandleW(handle, buffer.data(),
+    static_cast<DWORD>(buffer.size()), flags);
+  if (length == 0 || length >= buffer.size()) return false;
+  std::wstring physical(buffer.data(), length);
+  const std::wstring prefix = L"\\\\?\\";
+  if (physical.compare(0, prefix.size(), prefix) != 0) return false;
+  physical.erase(0, prefix.size());
+  if (physical.size() != expected.size()) return false;
+  // Only the drive letter is case insensitive; preserve exact component names.
+  return CompareStringOrdinal(physical.data(), 1, expected.data(), 1, TRUE) == CSTR_EQUAL &&
+    physical.compare(1, std::wstring::npos, expected, 1, std::wstring::npos) == 0;
+}
+
+bool openPrivateKeyParent(const std::wstring& subject, ScopedHandle& parent) {
+  const auto separator = subject.find_last_of(L'\\');
+  if (separator == std::wstring::npos || separator <= 2) return false;
+  const std::wstring directory = subject.substr(0, separator);
+  parent.value = CreateFileW(directory.c_str(), FILE_READ_ATTRIBUTES,
+    FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING,
+    FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, nullptr);
+  if (parent.value == INVALID_HANDLE_VALUE) return false;
+  FILE_ATTRIBUTE_TAG_INFO info{};
+  return GetFileInformationByHandleEx(parent.value, FileAttributeTagInfo, &info, sizeof(info)) &&
+    (info.FileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0 &&
+    (info.FileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) == 0 &&
+    exactLocalPath(parent.value, directory);
+}
+
 bool verifyPrivateKeyHandle(HANDLE handle, PSID user) {
   BY_HANDLE_FILE_INFORMATION info{};
   if (!GetFileInformationByHandle(handle, &info) ||
@@ -184,6 +222,8 @@ bool verifyPrivateKeyHandle(HANDLE handle, PSID user) {
 
 int createPrivateKey(const std::wstring& subject) {
   if (!privateKeyName(subject)) return fail(L"CREATE_PRIVATE_KEY", ERROR_INVALID_PARAMETER);
+  ScopedHandle parent;
+  if (!openPrivateKeyParent(subject, parent)) return fail(L"CREATE_PRIVATE_KEY_PARENT", ERROR_ACCESS_DENIED);
   std::vector<BYTE> userBuffer;
   PSID user = nullptr;
   if (!currentUserSid(userBuffer, user)) return fail(L"CREATE_PRIVATE_KEY", ERROR_ACCESS_DENIED);
@@ -209,9 +249,12 @@ int createPrivateKey(const std::wstring& subject) {
   }
   ScopedHandle handle{CreateFileW(subject.c_str(), GENERIC_READ | GENERIC_WRITE | READ_CONTROL,
     0, &attributes, CREATE_NEW, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_OPEN_REPARSE_POINT, nullptr)};
-  if (handle.value == INVALID_HANDLE_VALUE || !verifyPrivateKeyHandle(handle.value, user)) {
+  const wchar_t* failedStage = handle.value == INVALID_HANDLE_VALUE ? L"CREATE_PRIVATE_KEY_OPEN" :
+    !exactLocalPath(handle.value, subject) ? L"CREATE_PRIVATE_KEY_PATH" :
+    !verifyPrivateKeyHandle(handle.value, user) ? L"CREATE_PRIVATE_KEY_ACL" : nullptr;
+  if (failedStage) {
     SecureZeroMemory(bytes.data(), bytes.size());
-    return fail(L"CREATE_PRIVATE_KEY", ERROR_ACCESS_DENIED);
+    return fail(failedStage, ERROR_ACCESS_DENIED);
   }
   DWORD written = 0;
   const BOOL wrote = WriteFile(handle.value, bytes.data(), static_cast<DWORD>(count), &written, nullptr);
@@ -227,14 +270,17 @@ int createPrivateKey(const std::wstring& subject) {
 
 int readPrivateKey(const std::wstring& subject) {
   if (!privateKeyName(subject)) return fail(L"READ_PRIVATE_KEY", ERROR_INVALID_PARAMETER);
+  ScopedHandle parent;
+  if (!openPrivateKeyParent(subject, parent)) return fail(L"READ_PRIVATE_KEY_PARENT", ERROR_ACCESS_DENIED);
   std::vector<BYTE> userBuffer;
   PSID user = nullptr;
   if (!currentUserSid(userBuffer, user)) return fail(L"READ_PRIVATE_KEY", ERROR_ACCESS_DENIED);
   ScopedHandle handle{CreateFileW(subject.c_str(), GENERIC_READ | READ_CONTROL,
     FILE_SHARE_READ, nullptr, OPEN_EXISTING, FILE_FLAG_OPEN_REPARSE_POINT, nullptr)};
-  if (handle.value == INVALID_HANDLE_VALUE || !verifyPrivateKeyHandle(handle.value, user)) {
-    return fail(L"READ_PRIVATE_KEY", ERROR_ACCESS_DENIED);
-  }
+  const wchar_t* failedStage = handle.value == INVALID_HANDLE_VALUE ? L"READ_PRIVATE_KEY_OPEN" :
+    !exactLocalPath(handle.value, subject) ? L"READ_PRIVATE_KEY_PATH" :
+    !verifyPrivateKeyHandle(handle.value, user) ? L"READ_PRIVATE_KEY_ACL" : nullptr;
+  if (failedStage) return fail(failedStage, ERROR_ACCESS_DENIED);
   LARGE_INTEGER size{};
   if (!GetFileSizeEx(handle.value, &size) || size.QuadPart <= 0 ||
       size.QuadPart > MAX_PRIVATE_KEY_BYTES) return fail(L"READ_PRIVATE_KEY", ERROR_INVALID_DATA);

@@ -3,7 +3,7 @@
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
-const { MEMORY_SCHEMA } = require('../cli/natural-governed-project-memory');
+const { validateGovernedProjectMemory } = require('../cli/natural-governed-project-memory');
 
 function deepFreeze(value) {
   if (!value || typeof value !== 'object' || Object.isFrozen(value)) return value;
@@ -29,13 +29,7 @@ function memoryPath(stateRoot, physicalWorkspaceIdentity) {
 }
 
 function validate(memory, physicalWorkspaceIdentity) {
-  if (
-    !memory || memory.schema !== MEMORY_SCHEMA ||
-    memory.projectBinding?.physicalWorkspaceIdentity !== physicalWorkspaceIdentity ||
-    !Array.isArray(memory.records) || memory.operationalAuthority !== false ||
-    memory.mutationAuthority !== false
-  ) throw new Error('Persisted governed project memory is malformed or unbound.');
-  return deepFreeze(memory);
+  return deepFreeze(validateGovernedProjectMemory(memory, physicalWorkspaceIdentity));
 }
 
 function saveGovernedProjectMemory({ stateRoot, memory } = {}) {

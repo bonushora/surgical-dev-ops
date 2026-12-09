@@ -68,26 +68,60 @@ function createWindowsNativeDurabilityBridge({
 } = {}) {
   const resolvedHelper = path.resolve(canonicalHelperPath());
 
-  function available() {
-    if (platform !== 'win32') return false;
+  function resolveHelperPath() {
+    if (platform !== 'win32') return null;
     try {
-      const stat = fsPort.statSync(resolvedHelper);
-      return stat.isFile();
+      const realpath = fsPort.realpathSync.native || fsPort.realpathSync;
+      const physical = realpath(resolvedHelper);
+      if (!path.isAbsolute(physical) || path.normalize(physical) !== physical ||
+          path.basename(physical) !== HELPER_NAME || realpath(physical) !== physical) return null;
+      // Accept a native long-name spelling only when every component still
+      // identifies the same non-link object. Do not accept junctions, symlinks,
+      // hardlinked helpers, or an unrelated physical location.
+      let lexical = resolvedHelper;
+      let canonical = physical;
+      let file = true;
+      for (;;) {
+        const left = fsPort.lstatSync(lexical, { bigint: true });
+        const right = fsPort.lstatSync(canonical, { bigint: true });
+        if (left.isSymbolicLink() || right.isSymbolicLink() ||
+            (file ? (!left.isFile() || !right.isFile() || left.nlink !== 1n || right.nlink !== 1n)
+                  : (!left.isDirectory() || !right.isDirectory())) ||
+            typeof left.ino !== 'bigint' || typeof right.ino !== 'bigint' ||
+            typeof left.dev !== 'bigint' || typeof right.dev !== 'bigint' ||
+            left.dev !== right.dev || left.ino !== right.ino ||
+            (lexical !== canonical && left.ino === 0n)) return null;
+        const nextLexical = path.dirname(lexical);
+        const nextCanonical = path.dirname(canonical);
+        if (nextLexical === lexical || nextCanonical === canonical) {
+          if (nextLexical !== lexical || nextCanonical !== canonical) return null;
+          break;
+        }
+        lexical = nextLexical;
+        canonical = nextCanonical;
+        file = false;
+      }
+      return physical;
     } catch {
-      return false;
+      return null;
     }
+  }
+
+  function available() {
+    return resolveHelperPath() !== null;
   }
 
   function flushDirectory(directory) {
     if (platform !== 'win32') {
       throw new Error(`Windows native durability bridge is unavailable on ${platform}.`);
     }
-    if (!available()) {
+    const physicalHelper = resolveHelperPath();
+    if (!physicalHelper) {
       throw new Error('Windows native durability helper is unavailable.');
     }
     const physicalDirectory = requireAbsoluteDirectory(directory, fsPort);
     const result = processPort.spawnSync(
-      resolvedHelper,
+      physicalHelper,
       ['flush-directory', physicalDirectory],
       {
         shell: false,
@@ -109,7 +143,7 @@ function createWindowsNativeDurabilityBridge({
     schema: 'sdo.windows_native_durability_bridge.v1',
     platform,
     provider: 'WIN32_CREATEFILE_FLUSHFILEBUFFERS_V1',
-    helperPath: resolvedHelper,
+    get helperPath() { return resolveHelperPath(); },
     available,
     flushDirectory
   });

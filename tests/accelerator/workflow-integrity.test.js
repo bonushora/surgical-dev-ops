@@ -28,11 +28,11 @@ test(
 
     assert.match(
       workflow,
-      /uses: actions\/checkout@v6/
+      /uses: actions\/checkout@d23441a48e516b6c34aea4fa41551a30e30af803/
     );
     assert.match(
       workflow,
-      /uses: actions\/setup-node@v6/
+      /uses: actions\/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38/
     );
     assert.match(
       workflow,
@@ -165,7 +165,7 @@ test('machine-readable evidence retention is non-authoritative and cannot hide f
   assert.ok(produce < upload && upload < enforce);
   assert.match(workflow.slice(produce, upload), /if: always\(\)/);
   assert.match(workflow.slice(upload, enforce), /if: always\(\)/);
-  assert.match(workflow.slice(upload, enforce), /actions\/upload-artifact@v4/);
+  assert.match(workflow.slice(upload, enforce), /actions\/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02/);
   assert.match(workflow.slice(upload, enforce), /qualification-evidence\.json/);
   assert.match(workflow.slice(upload, enforce), /retention-days:/);
   assert.match(workflow, /CANONICAL_TEST_EXIT_CODE: \$\{\{ steps\.conformance\.outputs\.exit_code \}\}/);
@@ -230,3 +230,37 @@ test(
     );
   }
 );
+
+test('every workflow action is pinned and checkout credentials are not retained', () => {
+  const workflow = source();
+  const actions = [...workflow.matchAll(/^\s*uses:\s*(\S+)/gm)].map((entry) => entry[1]);
+  assert.equal(actions.length, 6);
+  assert.ok(actions.every((entry) => /^[\w.-]+\/[\w.-]+@[0-9a-f]{40}$/.test(entry)));
+  const checkouts = [...workflow.matchAll(/uses: actions\/checkout@[0-9a-f]{40}[^\n]*\r?\n\s+with:\r?\n\s+persist-credentials: false/g)];
+  assert.equal(checkouts.length, 2);
+});
+
+test('qualification evidence uses observed checkout SHA rather than a second copy of expected SHA', () => {
+  const workflow = source();
+  const observation = workflow.indexOf('- name: Observe physical qualification checkout');
+  const producer = workflow.indexOf('- name: Produce machine-readable qualification evidence');
+  assert.ok(observation >= 0 && observation < producer);
+  const step = workflow.slice(observation, producer);
+  assert.match(step, /id: observed_checkout/);
+  assert.match(step, /if: always\(\)/);
+  assert.match(step, /git rev-parse --verify 'HEAD\^\{commit\}'/);
+  assert.match(step, /test "\$checked_out_sha" = "\$EXPECTED_TARGET_SHA"/);
+  assert.match(step, /echo "sha=\$checked_out_sha" >> "\$GITHUB_OUTPUT"/);
+  assert.match(workflow, /CHECKED_OUT_SHA: \$\{\{ steps\.observed_checkout\.outputs\.sha \}\}/);
+});
+
+test('known high and critical npm vulnerabilities block the Linux security gate', () => {
+  const workflow = source();
+  const start = workflow.indexOf('- name: Audit locked npm dependency vulnerabilities');
+  const end = workflow.indexOf('- name: Observe physical qualification checkout');
+  assert.ok(start >= 0 && start < end);
+  const step = workflow.slice(start, end);
+  assert.match(step, /if: always\(\) && matrix\.os == 'ubuntu-latest'/);
+  assert.match(step, /run: npm audit --omit=dev --audit-level=high --json/);
+  assert.doesNotMatch(step, /continue-on-error|\|\| true/);
+});

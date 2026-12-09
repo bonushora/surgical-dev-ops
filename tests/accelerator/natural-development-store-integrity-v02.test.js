@@ -313,6 +313,51 @@ test('private key is exclusively created and unsafe permissions block current au
     const before = sha(fs.readFileSync(target));
     assert.throws(() => native.createPrivateKey(target, Buffer.from('not-a-key')), /unsafe|unavailable/i);
     assert.equal(sha(fs.readFileSync(target)), before);
+    // The native signer must refuse additional physical names for the same key.
+    const duplicate = path.join(value.fixtureRoot, 'key-hardlink');
+    fs.linkSync(target, duplicate);
+    try {
+      assert.throws(() => native.readPrivateKey(target), /READ_PRIVATE_KEY_ACL/);
+    } finally {
+      fs.unlinkSync(duplicate);
+    }
+    assert.equal(identity.assertActiveSignerAvailable(value.context), true);
+
+    // Exercise the native executable directly, without relying on JS path checks.
+    const helper = require('../../accelerator/adapters/windows-native-durability-bridge')
+      .defaultWindowsNativeDurabilityBridge.helperPath;
+    const alias = path.join(value.fixtureRoot, 'key-parent-alias');
+    fs.symlinkSync(value.context.identityRoot, alias, 'junction');
+    try {
+      const result = require('node:child_process').spawnSync(helper,
+        ['read-private-key', path.join(alias, 'private-key.pkcs8.pem')],
+        { shell: false, windowsHide: true, timeout: 15000, maxBuffer: 65536 });
+      assert.ifError(result.error);
+      try {
+        assert.equal(result.status, 2, 'native helper must refuse an aliased parent');
+        assert.equal(JSON.parse(result.stdout.toString('utf8')).operation, 'READ_PRIVATE_KEY_PARENT');
+      } finally {
+        if (Buffer.isBuffer(result.stdout)) result.stdout.fill(0);
+      }
+    } finally {
+      fs.unlinkSync(alias);
+    }
+
+    const empty = fs.mkdtempSync(path.join(value.fixtureRoot, 'empty-key-parent-'));
+    const redirected = path.join(value.fixtureRoot, 'creation-parent-alias');
+    fs.symlinkSync(empty, redirected, 'junction');
+    try {
+      const result = require('node:child_process').spawnSync(helper,
+        ['create-private-key', path.join(redirected, 'private-key.pkcs8.pem')],
+        { shell: false, windowsHide: true, input: Buffer.from('synthetic fixture only'),
+          timeout: 15000, maxBuffer: 65536 });
+      assert.ifError(result.error);
+      assert.equal(result.status, 2, 'native helper must refuse aliased creation');
+      assert.equal(JSON.parse(result.stdout.toString('utf8')).operation, 'CREATE_PRIVATE_KEY_PARENT');
+      assert.equal(fs.existsSync(path.join(empty, 'private-key.pkcs8.pem')), false);
+    } finally {
+      fs.unlinkSync(redirected);
+    }
     // Grant Everyone read access to this synthetic fixture only, then require refusal.
     const executable = path.join(process.env.SystemRoot, 'System32', 'icacls.exe');
     const result = require('node:child_process').spawnSync(executable,
