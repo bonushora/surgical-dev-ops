@@ -80,7 +80,7 @@ function root(t) {
   const fixture =
     fs.mkdtempSync(
       path.join(
-        os.tmpdir(),
+        fs.realpathSync(os.tmpdir()),
         'sdo-g7-authorization-'
       )
     );

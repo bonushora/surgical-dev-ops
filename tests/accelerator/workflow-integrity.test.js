@@ -94,16 +94,19 @@ test(
     assert.match(step, /Dir::Etc::sourceparts="-"/);
     assert.match(
       step,
-      /sudo apt-get install --yes --no-install-recommends \\\r?\n\s+apparmor-profiles apparmor-utils bubblewrap/
+      /sudo apt-get install --yes --no-install-recommends \\\r?\n\s+apparmor apparmor-profiles apparmor-utils bubblewrap/
     );
     assert.match(
       step,
       /\/usr\/share\/apparmor\/extra-profiles\/bwrap-userns-restrict/
     );
-    assert.match(
-      step,
-      /sudo apparmor_parser -r \/etc\/apparmor\.d\/bwrap-userns-restrict/
-    );
+    // Both distribution-owned layouts must preserve provenance and fail closed.
+    assert.match(step, /profile=\/etc\/apparmor\.d\/bwrap-userns-restrict/);
+    assert.match(step, /legacy_profile=\/usr\/share\/apparmor\/extra-profiles\/bwrap-userns-restrict/);
+    assert.match(step, /if dpkg-query -L apparmor \| grep -Fx "\$profile" >\/dev\/null; then\s+test -f "\$profile"\s+test ! -L "\$profile"/);
+    assert.match(step, /elif dpkg-query -L apparmor-profiles \| grep -Fx "\$legacy_profile" >\/dev\/null; then\s+test -f "\$legacy_profile"\s+test ! -L "\$legacy_profile"\s+sudo install -m 0644 "\$legacy_profile" "\$profile"/);
+    assert.match(step, /else\s+echo "BLOCKED: packaged Bubblewrap AppArmor profile unavailable" >&2\s+false\s+fi\s+sudo apparmor_parser -r "\$profile"/);
+    assert.doesNotMatch(step, /sudo apparmor_parser -r[^\n]*(?:\|\| true)/);
     assert.doesNotMatch(step, /apparmor_restrict_unprivileged_userns=0/);
     assert.match(step, /bwrap_path="\$\(command -v bwrap\)"/);
     assert.match(step, /test "\$bwrap_path" = "\/usr\/bin\/bwrap"/);

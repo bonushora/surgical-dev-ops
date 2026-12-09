@@ -136,7 +136,7 @@ test(
     const fixtureRoot =
       fs.mkdtempSync(
         path.join(
-          os.tmpdir(),
+          fs.realpathSync(os.tmpdir()),
           'sdo-g9-claim-'
         )
       );

@@ -16,7 +16,7 @@ const transition = require('../../accelerator/adapters/natural-development-store
 const sha = (value) => crypto.createHash('sha256').update(value).digest('hex');
 
 function fixture(t, label) {
-  const fixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), `sdo-store-integrity-${label}-`));
+  const fixtureRoot = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), `sdo-store-integrity-${label}-`));
   const stateRoot = path.join(fixtureRoot, 'g7');
   fs.mkdirSync(stateRoot, { mode: 0o700 });
   identity.provisionEphemeralTestStoreIntegrity({
@@ -115,7 +115,7 @@ test('canonical encoding has a fixed byte-level vector and rejects ambiguous num
 });
 
 test('legacy unkeyed records remain historical-only and cannot become current authority', (t) => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdo-store-integrity-legacy-'));
+  const root = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'sdo-store-integrity-legacy-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const value = claim('legacy');
   fs.writeFileSync(
@@ -133,7 +133,7 @@ test('legacy unkeyed records remain historical-only and cannot become current au
 });
 
 test('an empty test-only G7 claim provisions independent identity and witness siblings once', (t) => {
-  const fixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sdo-store-integrity-autobootstrap-'));
+  const fixtureRoot = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'sdo-store-integrity-autobootstrap-'));
   const journalRoot = path.join(fixtureRoot, 'journal');
   const stateRoot = path.join(journalRoot, '.natural-development-authorization-consumption');
   fs.mkdirSync(journalRoot, { mode: 0o700 });
@@ -153,7 +153,7 @@ test('an empty test-only G7 claim provisions independent identity and witness si
 });
 
 test('a non-empty context-free G7 store is never implicitly provisioned or migrated', (t) => {
-  const fixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sdo-store-integrity-no-migration-'));
+  const fixtureRoot = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'sdo-store-integrity-no-migration-'));
   const journalRoot = path.join(fixtureRoot, 'journal');
   const stateRoot = path.join(journalRoot, '.natural-development-authorization-consumption');
   fs.mkdirSync(stateRoot, { recursive: true, mode: 0o700 });
@@ -279,4 +279,50 @@ test('lost witness is never reconstructed from an otherwise valid G7 store', (t)
   fs.rmSync(value.context.witnessRoot, { recursive: true });
   assert.throws(() => current(value.stateRoot, authorization));
   assert.equal(fs.existsSync(value.context.witnessRoot), false);
+});
+
+// The physical fixture requirement must still reject a sibling outside the root.
+test('test integrity provisioning rejects state outside its physical fixture before creating it', (t) => {
+  const temp = fs.realpathSync(os.tmpdir());
+  const fixtureRoot = fs.mkdtempSync(path.join(temp, 'sdo-integrity-boundary-'));
+  const sibling = fs.mkdtempSync(path.join(temp, 'sdo-integrity-outside-'));
+  t.after(() => {
+    fs.rmSync(fixtureRoot, { recursive: true, force: true });
+    fs.rmSync(sibling, { recursive: true, force: true });
+  });
+  const stateRoot = path.join(sibling, 'g7');
+  assert.throws(() => identity.provisionEphemeralTestStoreIntegrity({
+    testOnly: true, fixtureRoot, stateRoot,
+    identityRoot: path.join(fixtureRoot, 'identity'),
+    witnessRoot: path.join(fixtureRoot, 'witness'),
+    storeId: sha('boundary-store'), epoch: sha('boundary-epoch'),
+    repositoryIdentity: sha('boundary-repository')
+  }), /must stay inside the isolated fixture/i);
+  assert.equal(fs.existsSync(stateRoot), false);
+});
+
+test('private key is exclusively created and unsafe permissions block current authority', (t) => {
+  const value = fixture(t, 'private-key-permissions');
+  const authorization = claim('private-key-permissions');
+  store.claimNaturalDevelopmentAuthorization({ stateRoot: value.stateRoot, claim: authorization });
+  const target = path.join(value.context.identityRoot, 'private-key.pkcs8.pem');
+  assert.equal(identity.assertActiveSignerAvailable(value.context), true);
+
+  if (process.platform === 'win32') {
+    const native = require('../../accelerator/adapters/windows-native-private-key');
+    const before = sha(fs.readFileSync(target));
+    assert.throws(() => native.createPrivateKey(target, Buffer.from('not-a-key')), /unsafe|unavailable/i);
+    assert.equal(sha(fs.readFileSync(target)), before);
+    // Grant Everyone read access to this synthetic fixture only, then require refusal.
+    const executable = path.join(process.env.SystemRoot, 'System32', 'icacls.exe');
+    const result = require('node:child_process').spawnSync(executable,
+      [target, '/grant', '*S-1-1-0:(R)'], { shell: false, windowsHide: true, encoding: 'utf8' });
+    assert.equal(result.status, 0, 'native ACL test must actually apply the unsafe grant');
+  } else {
+    fs.chmodSync(target, 0o644);
+    assert.equal(fs.statSync(target).mode & 0o077, 0o044);
+  }
+
+  assert.throws(() => identity.assertActiveSignerAvailable(value.context), /private key.*unsafe/i);
+  assert.throws(() => current(value.stateRoot, authorization), /private key.*unsafe/i);
 });

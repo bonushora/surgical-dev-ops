@@ -175,7 +175,7 @@ test(
   { timeout: 90_000 },
   async (t) => {
     const root = fs.mkdtempSync(
-      path.join(os.tmpdir(), 'sdo-scenario5-sequential-')
+      path.join(fs.realpathSync(os.tmpdir()), 'sdo-scenario5-sequential-')
     );
     const repository = path.join(root, 'repository');
     const authorityRoot = path.join(root, 'authority');

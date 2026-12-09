@@ -54,7 +54,7 @@ function git(repository, args) {
 
 function fixture(t) {
   const root = fs.mkdtempSync(
-    path.join(os.tmpdir(), 'sdo-workspace-substitution-')
+    path.join(fs.realpathSync(os.tmpdir()), 'sdo-workspace-substitution-')
   );
   const repository = path.join(root, 'repository');
   const authorityRoot = path.join(root, 'authority');

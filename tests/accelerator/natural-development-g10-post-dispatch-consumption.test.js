@@ -40,7 +40,7 @@ function fixture(t) {
   const fixtureRoot =
     fs.mkdtempSync(
       path.join(
-        os.tmpdir(),
+        fs.realpathSync(os.tmpdir()),
         'sdo-g10-'
       )
     );
