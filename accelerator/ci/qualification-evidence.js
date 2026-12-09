@@ -142,7 +142,8 @@ function validateQualificationEvidence(evidence) {
 
   exactKeys(evidence.runner, ['label', 'os', 'platform', 'architecture'], 'runner');
   nonEmptyString(evidence.runner.label, 'runner.label');
-  if (PLATFORMS[evidence.runner.platform] !== evidence.runner.os) {
+  if (PLATFORMS[evidence.runner.platform] !== evidence.runner.os ||
+      evidence.runner.label !== evidence.runner.os) {
     fail('unknown or inconsistent platform identity');
   }
   if (!['x64', 'arm64'].includes(evidence.runner.architecture)) {
@@ -167,7 +168,11 @@ function validateQualificationEvidence(evidence) {
   const counts = evidence.canonicalTest.counts;
   const accounted = counts.pass + counts.fail + counts.cancelled + counts.skipped + counts.todo;
   if (counts.tests !== accounted) fail('canonical counts are not internally consistent');
-  const pass = evidence.canonicalTest.exitCode === 0 && counts.fail === 0 && counts.cancelled === 0;
+  const pass = evidence.canonicalTest.exitCode === 0 && counts.tests > 0 && counts.pass > 0 &&
+    counts.fail === 0 && counts.cancelled === 0 && counts.todo === 0;
+  if (evidence.canonicalTest.exitCode === 0 && !pass) {
+    fail('zero exit code cannot qualify empty, all-skipped, TODO or failing canonical execution');
+  }
   if ((evidence.canonicalTest.result === 'PASS') !== pass) {
     fail('canonical result contradicts exit code or failure counts');
   }
@@ -201,6 +206,11 @@ function createQualificationEvidence(input) {
     'nodeVersion'
   ], 'producer input');
   const counts = parseCanonicalSummary(input.log);
+  if (typeof input.testExitCode === 'string' &&
+      (input.testExitCode.trim() !== input.testExitCode ||
+       !/^(?:0|[1-9][0-9]*)$/.test(input.testExitCode))) {
+    fail('canonical test exit code must be explicitly present and canonical');
+  }
   const exitCode = typeof input.testExitCode === 'string'
     ? Number(input.testExitCode)
     : input.testExitCode;

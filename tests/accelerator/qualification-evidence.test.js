@@ -198,3 +198,28 @@ test('evidence producer has no Git shell or network execution authority', () => 
   assert.doesNotMatch(source, /node:child_process|\bexec(?:File|Sync)?\s*\(|\bspawn(?:Sync)?\s*\(/);
   assert.doesNotMatch(source, /node:(?:http|https|net)|\bfetch\s*\(/);
 });
+
+test('qualification refuses absent or noncanonical exit codes rather than coercing them to zero', () => {
+  for (const testExitCode of ['', ' ', '00', '+0', '-0', '0x0', '0.0', '0\n', undefined, null]) {
+    assert.throws(() => createQualificationEvidence(input({ testExitCode })), /exit code/i);
+  }
+  assert.equal(createQualificationEvidence(input({ testExitCode: '0' })).canonicalTest.result, 'PASS');
+});
+
+test('a zero-exit empty, all-skipped or TODO summary never qualifies', () => {
+  for (const counts of [
+    { tests: 0, pass: 0, skipped: 0 },
+    { tests: 10, pass: 0, skipped: 10 },
+    { tests: 10, pass: 8, skipped: 1, todo: 1 }
+  ]) {
+    assert.throws(() => createQualificationEvidence(input({ log: summary(counts) })), /qualify|canonical execution/i);
+    const valid = createQualificationEvidence(input());
+    const candidate = { ...valid, canonicalTest: { ...valid.canonicalTest,
+      counts: { ...valid.canonicalTest.counts, ...counts } } };
+    assert.throws(() => validateQualificationEvidence(candidate), /qualify|canonical execution/i);
+  }
+});
+
+test('the runner label cannot contradict the native operating system', () => {
+  assert.throws(() => createQualificationEvidence(input({ runnerOs: 'Windows' })), /platform/i);
+});

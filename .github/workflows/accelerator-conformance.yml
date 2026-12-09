@@ -37,8 +37,9 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
+          persist-credentials: false
           fetch-depth: 0
           ref: ${{ github.event_name == 'workflow_dispatch' && inputs.qualification_ref || github.ref }}
 
@@ -85,7 +86,7 @@ jobs:
           test "$(git branch --show-current)" = "sdo-ci-pr-merge"
 
       - name: Setup Node.js
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '24.18.0'
           cache: npm
@@ -204,7 +205,7 @@ jobs:
 
       - name: Retain customer product evidence
         if: always() && steps.conformance.outcome == 'success'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: customer-product-${{ matrix.os }}-${{ github.run_id }}-${{ github.event_name == 'workflow_dispatch' && steps.exact_ref.outputs.resolved_sha || github.sha }}
           path: |
@@ -248,19 +249,31 @@ jobs:
         run: |
           node -e "const fs=require('fs'); const log=fs.readFileSync('native-test.log','utf8'); console.log(log); const lines=log.split(/\r?\n/); const selected=lines.filter((line)=>/✖|not ok|AssertionError|ERR_ASSERTION|UNSUPPORTED|unsafe or ambiguous|O_NOFOLLOW|ENOENT|EINVAL|EPERM|EACCES|workspace mismatch|canonical|durability|journal|lock|SDO_WINDOWS_NATIVE_PROBE/i.test(line)); const diagnostic=(selected.length?selected.slice(-140):lines.slice(-140)).join(' | '); const escaped=diagnostic.replace(/%/g,'%25').replace(/\r/g,'%0D').replace(/\n/g,'%0A'); console.log('::error title=Native conformance diagnostics::'+escaped);"
 
+      - name: Observe physical qualification checkout
+        id: observed_checkout
+        if: always()
+        shell: bash
+        env:
+          EXPECTED_TARGET_SHA: ${{ github.event_name == 'workflow_dispatch' && steps.exact_ref.outputs.resolved_sha || github.sha }}
+        run: |
+          set -euo pipefail
+          checked_out_sha="$(git rev-parse --verify 'HEAD^{commit}')"
+          test "$checked_out_sha" = "$EXPECTED_TARGET_SHA"
+          echo "sha=$checked_out_sha" >> "$GITHUB_OUTPUT"
+
       - name: Produce machine-readable qualification evidence
         if: always()
         env:
           CANONICAL_TEST_EXIT_CODE: ${{ steps.conformance.outputs.exit_code }}
           REQUESTED_QUALIFICATION_REF: ${{ github.event_name == 'workflow_dispatch' && inputs.qualification_ref || '' }}
           EXPECTED_TARGET_SHA: ${{ github.event_name == 'workflow_dispatch' && steps.exact_ref.outputs.resolved_sha || github.sha }}
-          CHECKED_OUT_SHA: ${{ github.event_name == 'workflow_dispatch' && steps.exact_ref.outputs.checked_out_sha || github.sha }}
+          CHECKED_OUT_SHA: ${{ steps.observed_checkout.outputs.sha }}
           GITHUB_SHA: ${{ github.sha }}
         run: node accelerator/ci/qualification-evidence.js
 
       - name: Retain machine-readable qualification evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: qualification-evidence-${{ matrix.os }}-${{ github.run_id }}-${{ github.event_name == 'workflow_dispatch' && steps.exact_ref.outputs.resolved_sha || github.sha }}
           path: qualification-evidence.json
@@ -284,10 +297,12 @@ jobs:
 
     steps:
       - name: Checkout exact qualified tag
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
 
       - name: Setup qualified Node.js and npm registry
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '24.18.0'
           registry-url: 'https://registry.npmjs.org'
