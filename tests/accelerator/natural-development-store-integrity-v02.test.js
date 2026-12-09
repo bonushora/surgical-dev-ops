@@ -300,3 +300,29 @@ test('test integrity provisioning rejects state outside its physical fixture bef
   }), /must stay inside the isolated fixture/i);
   assert.equal(fs.existsSync(stateRoot), false);
 });
+
+test('private key is exclusively created and unsafe permissions block current authority', (t) => {
+  const value = fixture(t, 'private-key-permissions');
+  const authorization = claim('private-key-permissions');
+  store.claimNaturalDevelopmentAuthorization({ stateRoot: value.stateRoot, claim: authorization });
+  const target = path.join(value.context.identityRoot, 'private-key.pkcs8.pem');
+  assert.equal(identity.assertActiveSignerAvailable(value.context), true);
+
+  if (process.platform === 'win32') {
+    const native = require('../../accelerator/adapters/windows-native-private-key');
+    const before = sha(fs.readFileSync(target));
+    assert.throws(() => native.createPrivateKey(target, Buffer.from('not-a-key')), /unsafe|unavailable/i);
+    assert.equal(sha(fs.readFileSync(target)), before);
+    // Grant Everyone read access to this synthetic fixture only, then require refusal.
+    const executable = path.join(process.env.SystemRoot, 'System32', 'icacls.exe');
+    const result = require('node:child_process').spawnSync(executable,
+      [target, '/grant', '*S-1-1-0:(R)'], { shell: false, windowsHide: true, encoding: 'utf8' });
+    assert.equal(result.status, 0, 'native ACL test must actually apply the unsafe grant');
+  } else {
+    fs.chmodSync(target, 0o644);
+    assert.equal(fs.statSync(target).mode & 0o077, 0o044);
+  }
+
+  assert.throws(() => identity.assertActiveSignerAvailable(value.context), /private key.*unsafe/i);
+  assert.throws(() => current(value.stateRoot, authorization), /private key.*unsafe/i);
+});

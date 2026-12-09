@@ -8,6 +8,7 @@ const { defaultFilesystemDurabilityAdapter } = require('./filesystem-durability-
 const { requireDurabilityReceipt } = require('../core/mutation-durability');
 
 const transition = require('./natural-development-store-transition');
+const windowsPrivateKey = require('./windows-native-private-key');
 
 const CONTEXT_SCHEMA = 'sdo.store_integrity_test_context.v1';
 const KEY_SCHEMA = 'sdo.store_integrity_key_lifecycle.v1';
@@ -158,7 +159,13 @@ function provisionEphemeralTestStoreIntegrity({
     lifecycle: 'ACTIVE',
     publicKeySpkiDer: publicDer.toString('base64')
   };
-  writeExclusiveBytes(path.join(identity, PRIVATE_KEY_FILE), privatePem, 0o600);
+  const privateTarget = path.join(identity, PRIVATE_KEY_FILE);
+  if (process.platform === 'win32') {
+    windowsPrivateKey.createPrivateKey(privateTarget, privatePem);
+    fsyncDirectory(identity);
+  } else {
+    writeExclusiveBytes(privateTarget, privatePem, 0o600);
+  }
   writeExclusiveJson(path.join(identity, KEY_METADATA_FILE), metadata);
 
   const context = {
@@ -240,23 +247,36 @@ function loadKeyMetadata(context, { requireActive = false } = {}) {
   return Object.freeze({ ...metadata, publicDer });
 }
 
-function assertActiveSignerAvailable(context) {
+function loadActivePrivateKey(context) {
   const metadata = loadKeyMetadata(context, { requireActive: true });
   const target = path.join(context.identityRoot, PRIVATE_KEY_FILE);
-  const stat = fs.lstatSync(target);
-  if (!stat.isFile() || stat.isSymbolicLink() || (stat.mode & 0o077) !== 0) {
-    throw new Error('Store-integrity private key is unavailable or unsafe.');
+  let bytes;
+  if (process.platform === 'win32') {
+    bytes = windowsPrivateKey.readPrivateKey(target);
+  } else {
+    const stat = fs.lstatSync(target);
+    if (!stat.isFile() || stat.isSymbolicLink() || (stat.mode & 0o077) !== 0) {
+      throw new Error('Store-integrity private key is unavailable or unsafe.');
+    }
+    bytes = fs.readFileSync(target);
   }
   let privateKey;
   try {
-    privateKey = crypto.createPrivateKey(fs.readFileSync(target));
+    privateKey = crypto.createPrivateKey(bytes);
   } catch {
     throw new Error('Store-integrity private key is unavailable or malformed.');
+  } finally {
+    bytes.fill(0);
   }
   const derived = crypto.createPublicKey(privateKey).export({ type: 'spki', format: 'der' });
   if (!derived.equals(metadata.publicDer)) {
     throw new Error('Store-integrity private key does not match the admitted public identity.');
   }
+  return privateKey;
+}
+
+function assertActiveSignerAvailable(context) {
+  loadActivePrivateKey(context);
   return true;
 }
 
@@ -268,13 +288,7 @@ function domainBytes(domain, value) {
 }
 
 function sign(context, domain, value) {
-  assertActiveSignerAvailable(context);
-  const target = path.join(context.identityRoot, PRIVATE_KEY_FILE);
-  const stat = fs.lstatSync(target);
-  if (!stat.isFile() || stat.isSymbolicLink() || (stat.mode & 0o077) !== 0) {
-    throw new Error('Store-integrity private key is unavailable or unsafe.');
-  }
-  const privateKey = crypto.createPrivateKey(fs.readFileSync(target));
+  const privateKey = loadActivePrivateKey(context);
   return crypto.sign(null, domainBytes(domain, value), privateKey).toString('base64');
 }
 
