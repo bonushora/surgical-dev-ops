@@ -56,11 +56,15 @@ A aprovação sintética contém `mode: 'SYNTHETIC_ONLY'`, `origin: 'https://san
 | --- | --- | --- |
 | `/api/deposit/depositions` | `LIST_DEPOSITIONS` | Registros do titular cujos IDs estejam no conjunto aprovado |
 | `/api/deposit/depositions/{id}` | `READ_DEPOSITION` | ID da URL, titular aprovado, estado e indicador de submissão |
-| `/api/deposit/depositions/{id}/files` | `LIST_FILES` | Inventário do depósito no envelope de fixture vinculado a ID e titular |
+| `/api/deposit/depositions/{id}/files` | `LIST_FILES` | Array de arquivos vinculado a uma leitura de detalhe do mesmo depósito no mesmo mediador |
 
 A interface recusa query string, porta explícita, URL alternativa, redirecionamento, ID ambíguo e caminhos de efeitos. A resposta JSON em UTF-8 tem teto de 64 KiB e 100 itens por coleção. O timeout padrão de 1 s tem teto configurável de 5 s e cancela a espera do transporte falso. O mediador descarta campos de autoridade, links e metadados brutos e devolve dados projetados ou um código fixo de bloqueio. Resultados válidos são `OBSERVED_IN_FIXTURE`, com `externalVerification=NOT_EXECUTED` e autoridade externa falsa.
 
-Para uma integração futura, o host deverá autenticar a decisão humana, resolver uma concessão opaca por conta e manifesto e aplicar o mesmo escopo em cada requisição. A qualificação deverá provar TLS, egress restrito, recusa de redirecionamentos, limite de bytes durante o recebimento e cancelamento de I/O. O envelope de identidade de `/files` existe para a fixture. Sua correspondência com a conta e o depósito exigirá prova independente no host real. A criação de credenciais e o acesso autenticado dependem de uma autorização e qualificação próprias.
+O adaptador offline decodifica o JSON depois da validação do transporte simulado. Para ler o array de `/files`, faça primeiro um GET de detalhe autorizado para o mesmo ID, na mesma instância do mediador. A prova fica em memória e é invalidada quando uma nova leitura de detalhe começa. Cada arquivo projeta `id`, `filename`, `filesize` inteiro e `checksum` no formato MD5 modelado. O adaptador acrescenta `filesizeEncoding` e deriva `depositId` e `owner` da prova sintética, com `provenance=SYNTHETIC_HOST_BINDING_NOT_OFFICIAL_READBACK`. Tamanhos em string e formatos de checksum fora do modelo ficam bloqueados.
+
+O envelope anterior de `/files` continua disponível para fixtures com `provenance=SYNTHETIC_ENVELOPE_ONLY`. Ele fornece uma observação sintética e é incapaz de emitir a prova de detalhe exigida para o array.
+
+Para uma integração futura, o host deverá autenticar a decisão humana, resolver uma concessão opaca por conta e manifesto e aplicar o mesmo escopo em cada requisição. A qualificação deverá provar TLS, egress restrito, recusa de redirecionamentos, limite de bytes durante o recebimento, cancelamento de I/O e o vínculo autenticado entre detalhe e lista. O formato e os tipos observados na API real permanecem pendentes de comprovação. A criação de credenciais e o acesso autenticado dependem de uma autorização e qualificação próprias.
 
 ## Offline reservation recovery model / Modelo offline de recuperação
 

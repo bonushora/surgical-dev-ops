@@ -3,6 +3,7 @@
 const {randomBytes} = require('node:crypto');
 const {performance} = require('node:perf_hooks');
 const {setTimeout: delay} = require('node:timers/promises');
+const {createOfflineZenodoWireAdapter} = require('./zenodo-wire-adapter');
 
 const ORIGIN = 'https://sandbox.zenodo.org';
 const DEPOSIT_PATH = '/api/deposit/depositions';
@@ -10,10 +11,21 @@ const MAX_RESPONSE_BYTES = 64 * 1024;
 const MAX_TIMEOUT_MS = 5000;
 const MAX_ITEMS = 100;
 const operations = new Set(['LIST_DEPOSITIONS', 'READ_DEPOSITION', 'LIST_FILES']);
-const depositStates = new Set(['unsubmitted', 'inprogress', 'done', 'error']);
-const integerFields = new Set(['id', 'owner', 'depositId', 'filesize']);
 const fixtureHosts = new WeakMap();
 const denials = new WeakMap();
+const wireDenials = Object.freeze({
+  INVALID_WIRE_UTF8: 'INVALID_RESPONSE_FORMAT',
+  INVALID_WIRE_JSON: 'INVALID_RESPONSE_FORMAT',
+  DUPLICATE_JSON_KEY: 'AMBIGUOUS_JSON_RESPONSE',
+  AMBIGUOUS_INTEGER: 'AMBIGUOUS_JSON_RESPONSE',
+  INVALID_DEPOSITION: 'INVALID_RESPONSE_DATA',
+  INVALID_DEPOSITION_LIST: 'INVALID_RESPONSE_DATA',
+  INVALID_FILES_ARRAY: 'INVALID_RESPONSE_DATA',
+  INVALID_FILE: 'INVALID_RESPONSE_DATA',
+  DUPLICATE_DEPOSITION: 'AMBIGUOUS_RESPONSE_DATA',
+  DUPLICATE_FILE: 'AMBIGUOUS_RESPONSE_DATA',
+  GRANT_NOT_CURRENT: 'APPROVAL_NOT_CURRENT'
+});
 
 function deny(code) {
   const error = new Error(code);
@@ -145,30 +157,7 @@ function createFixtureHost(config) {
   return handle;
 }
 
-function uniqueJson(bytes) {
-  const text = new TextDecoder('utf-8', {fatal: true, ignoreBOM: true}).decode(bytes);
-  const value = JSON.parse(text, (key, entry, context) => {
-    if (integerFields.has(key) && typeof entry === 'number' &&
-        (!Number.isSafeInteger(entry) || !/^\d+$/.test(context.source))) deny('AMBIGUOUS_JSON_RESPONSE');
-    return entry;
-  });
-  // JSON.parse verifies syntax. Scan the valid token stream for keys it would silently overwrite.
-  const objects = [];
-  for (const [token, colon] of text.matchAll(/"(?:[^"\\]|\\[\s\S])*"(?:[ \t\r\n]*(:))?|[{}\[\]]/g)) {
-    if (token === '{') objects.push(new Set());
-    else if (token === '[') objects.push(null);
-    else if (token === '}' || token === ']') objects.pop();
-    else if (colon) {
-      const seen = objects.at(-1);
-      const key = JSON.parse(token.slice(0, -1));
-      if (seen.has(key)) deny('AMBIGUOUS_JSON_RESPONSE');
-      seen.add(key);
-    }
-  }
-  return value;
-}
-
-function responseData(reply, request) {
+function responseBody(reply, request) {
   if (!Number.isInteger(reply.status) || reply.status < 100 || reply.status > 599 ||
       typeof reply.redirected !== 'boolean' || typeof reply.finalUrl !== 'string' ||
       (reply.location !== null && typeof reply.location !== 'string')) deny('INVALID_RESPONSE_FORMAT');
@@ -180,57 +169,7 @@ function responseData(reply, request) {
       !['application/json', 'application/json; charset=utf-8'].includes(reply.contentType.toLowerCase())) {
     deny('INVALID_RESPONSE_FORMAT');
   }
-  try {
-    return uniqueJson(reply.body);
-  } catch (error) {
-    deny(denials.get(error) ?? 'INVALID_RESPONSE_FORMAT');
-  }
-}
-
-function ownData(value, names) {
-  if (value === null || typeof value !== 'object' || Array.isArray(value) ||
-      names.some(name => !Object.hasOwn(value, name))) deny('INVALID_RESPONSE_DATA');
-  return value;
-}
-
-function deposit(value, approval, requestedId) {
-  const {id, owner, submitted, state} = ownData(value, ['id', 'owner', 'submitted', 'state']);
-  if (!validId(id) || !validId(owner) || typeof submitted !== 'boolean' || !depositStates.has(state)) {
-    deny('INVALID_RESPONSE_DATA');
-  }
-  if (owner !== approval.accountId || !approval.ids.has(id) || (requestedId !== undefined && id !== requestedId)) {
-    deny('DEPOSITION_IDENTITY_MISMATCH');
-  }
-  if ((state === 'unsubmitted' && submitted) || (state === 'done' && !submitted)) {
-    deny('AMBIGUOUS_DEPOSITION_STATE');
-  }
-  return Object.freeze({id, owner, submitted, state});
-}
-
-function uniqueItems(values, key) {
-  if (new Set(values.map(key)).size !== values.length) deny('AMBIGUOUS_RESPONSE_DATA');
-  return Object.freeze(values);
-}
-
-function project(data, request, approval) {
-  if (request.operation === 'READ_DEPOSITION') return deposit(data, approval, request.depositId);
-  if (request.operation === 'LIST_DEPOSITIONS') {
-    return uniqueItems(items(data, 'INVALID_RESPONSE_DATA').map(value => deposit(value, approval)), value => value.id);
-  }
-  // Fixture-only binding envelope. A future host must establish file-list provenance independently.
-  const {depositId, owner, files} = ownData(data, ['depositId', 'owner', 'files']);
-  if (depositId !== request.depositId || owner !== approval.accountId) deny('DEPOSITION_IDENTITY_MISMATCH');
-  const inventory = items(files, 'INVALID_RESPONSE_DATA').map(value => {
-    const {id, filename, filesize} = ownData(value, ['id', 'filename', 'filesize']);
-    if (typeof id !== 'string' || id.length !== 36 ||
-        !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id) ||
-        typeof filename !== 'string' || filename !== filename.trim() ||
-        !/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(filename) ||
-        !Number.isSafeInteger(filesize) || filesize < 0) deny('INVALID_RESPONSE_DATA');
-    return Object.freeze({id, filename, filesize});
-  });
-  uniqueItems(inventory, file => file.filename.toLowerCase());
-  return Object.freeze({depositId, owner, files: uniqueItems(inventory, file => file.id)});
+  return reply.body;
 }
 
 function result(value) {
@@ -244,6 +183,17 @@ function createMediator(value, host, options = {}) {
   if (!dispatch) deny('UNTRUSTED_FIXTURE_HOST');
   const {timeoutMs = 1000} = fields(options, [], 'INVALID_OPTIONS', ['timeoutMs']);
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > MAX_TIMEOUT_MS) deny('INVALID_TIMEOUT');
+  const adapter = createOfflineZenodoWireAdapter({
+    mode: 'SYNTHETIC_ONLY',
+    origin: ORIGIN,
+    accountId: approval.accountId,
+    manifestSha256: approval.manifestSha256,
+    validFrom: new Date(approval.validFrom).toISOString(),
+    expiresAt: new Date(approval.expiresAt).toISOString(),
+    operations: [...approval.allowed],
+    allowedDepositIds: [...approval.ids]
+  }, {allowFixtureEnvelope: true});
+  const detailReads = new Map();
   return Object.freeze({
     async read(input) {
       const controller = new AbortController();
@@ -257,14 +207,25 @@ function createMediator(value, host, options = {}) {
         if (!approval.allowed.has(request.operation) ||
             (request.depositId !== undefined && !approval.ids.has(request.depositId))) deny('OUTSIDE_APPROVAL_SCOPE');
         checkValidity(approval);
+        const detailRead = request.operation === 'READ_DEPOSITION' ? {} : null;
+        if (detailRead) detailReads.set(request.depositId, detailRead);
+        const proofAtStart = detailReads.get(request.depositId)?.proof;
         const deadline = performance.now() + timeoutMs;
         timer = setTimeout(() => controller.abort(), timeoutMs);
         const reply = await dispatch(request, approval, controller.signal);
-        const data = project(responseData(reply, request), request, approval);
+        const body = responseBody(reply, request);
+        const currentProof = detailReads.get(request.depositId)?.proof;
+        const adapted = adapter.adapt({method, url, body,
+          detailProof: currentProof === proofAtStart ? proofAtStart : undefined});
+        if (adapted.status !== 'ADAPTED_OFFLINE_FIXTURE') {
+          deny(wireDenials[adapted.reason] ?? adapted.reason);
+        }
         if (controller.signal.aborted || performance.now() >= deadline) deny('TIMEOUT');
         checkValidity(approval);
+        if (detailRead && detailReads.get(request.depositId) === detailRead) detailRead.proof = adapted.detailProof;
         return result({status: 'OBSERVED_IN_FIXTURE', operation: request.operation,
-          accountId: approval.accountId, manifestSha256: approval.manifestSha256, data});
+          accountId: approval.accountId, manifestSha256: approval.manifestSha256,
+          data: adapted.data, provenance: adapted.provenance});
       } catch (error) {
         return result({status: 'BLOCKED', reason: controller.signal.aborted ? 'TIMEOUT' :
           (denials.get(error) ?? 'MEDIATOR_FAILURE')});

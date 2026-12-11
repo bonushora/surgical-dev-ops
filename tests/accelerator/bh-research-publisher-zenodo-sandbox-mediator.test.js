@@ -12,6 +12,7 @@ const accountId = 7;
 const manifestSha256 = 'a'.repeat(64);
 const deposition = {id: 17, owner: accountId, submitted: false, state: 'unsubmitted'};
 const file = {id: '01234567-89ab-4cde-8123-456789abcdef', filename: 'manuscript.md', filesize: 30};
+const wireFile = {...file, checksum: 'md5:' + 'b'.repeat(32)};
 
 function authority(changes = {}) {
   const now = Date.now();
@@ -59,6 +60,7 @@ test('Zenodo mediator returns typed fixture data for all three allowed GETs with
   assert.deepEqual(list.data, [deposition]);
   assert.deepEqual(detail.data, deposition);
   assert.deepEqual(inventory.data, {depositId: 17, owner: accountId, files: [file]});
+  assert.equal(inventory.provenance, 'SYNTHETIC_ENVELOPE_ONLY');
   assert.deepEqual([list.operation, detail.operation, inventory.operation],
     ['LIST_DEPOSITIONS','READ_DEPOSITION','LIST_FILES']);
   for (const result of [list, detail, inventory]) {
@@ -70,6 +72,50 @@ test('Zenodo mediator returns typed fixture data for all three allowed GETs with
   assert(Object.isFrozen(list.data[0]));
   assert(Object.isFrozen(inventory.data.files));
   assert.equal(host.observe().calls, 3);
+});
+
+test('Zenodo mediator reads a legacy files array after a matching detail read', async () => {
+  const host = hostFor([response(DETAIL, deposition), response(FILES, [wireFile])]);
+  const mediator = createMediator(authority(), host);
+  const detail = await mediator.read(request());
+  assert.equal(detail.status, 'OBSERVED_IN_FIXTURE');
+  assert.deepEqual(detail.data, deposition);
+  noAuthority(detail);
+
+  const inventory = await mediator.read(request(FILES));
+  assert.equal(host.observe().calls, 2);
+  assert.equal(inventory.status, 'OBSERVED_IN_FIXTURE',
+    `legacy /files array rejected after the successful detail read: ${inventory.reason}`);
+  assert.deepEqual(inventory.data, {depositId: 17, owner: accountId,
+    files: [{...wireFile, filesizeEncoding: 'integer'}]});
+  assert.equal(inventory.provenance, 'SYNTHETIC_HOST_BINDING_NOT_OFFICIAL_READBACK');
+  noAuthority(inventory);
+  assert.equal(Object.hasOwn(detail, 'detailProof'), false);
+});
+
+test('Zenodo mediator confines wire identity to the same instance and deposit', async () => {
+  const otherFiles = LIST + '/18/files';
+  const claimedIdentity = {...wireFile, owner: accountId, depositId: 17};
+  const host = hostFor([response(DETAIL, deposition), response(FILES, [claimedIdentity]),
+    response(otherFiles, [wireFile])]);
+  const approved = authority({depositIds: [17,18]});
+  const mediator = createMediator(approved, host);
+  blocked(await mediator.read(request(FILES)), 'DETAIL_PROVENANCE_REQUIRED');
+  assert.equal((await mediator.read(request())).status, 'OBSERVED_IN_FIXTURE');
+  blocked(await mediator.read(request(otherFiles)), 'DETAIL_PROVENANCE_REQUIRED');
+  blocked(await createMediator(approved, host).read(request(FILES)), 'DETAIL_PROVENANCE_REQUIRED');
+  blocked(await mediator.read(request(FILES, {method: 'PATCH'})), 'METHOD_NOT_ALLOWED');
+  assert.equal(host.observe().calls, 4);
+});
+
+test('Zenodo mediator retires the detail proof while a newer detail read is pending', async () => {
+  const host = hostFor([response(DETAIL, deposition, {delayMs: 20}), response(FILES, [wireFile])]);
+  const mediator = createMediator(authority(), host);
+  assert.equal((await mediator.read(request())).status, 'OBSERVED_IN_FIXTURE');
+  const refresh = mediator.read(request());
+  blocked(await mediator.read(request(FILES)), 'DETAIL_PROVENANCE_REQUIRED');
+  assert.equal((await refresh).status, 'OBSERVED_IN_FIXTURE');
+  assert.equal((await mediator.read(request(FILES))).status, 'OBSERVED_IN_FIXTURE');
 });
 
 test('Zenodo mediator rejects every non-GET before the transport', async () => {
@@ -248,7 +294,7 @@ test('Zenodo mediator refuses divergent deposit identities and ambiguous account
     [LIST,Array.from({length:101},() => deposition),'INVALID_RESPONSE_DATA'],
     [FILES,{depositId:18,owner:accountId,files:[file]},'DEPOSITION_IDENTITY_MISMATCH'],
     [FILES,{depositId:17,owner:8,files:[file]},'DEPOSITION_IDENTITY_MISMATCH'],
-    [FILES,[file],'INVALID_RESPONSE_DATA'],
+    [FILES,[file],'DETAIL_PROVENANCE_REQUIRED'],
     [FILES,{depositId:17,owner:accountId,files:[file,{...file,filename:'second.md'}]},'AMBIGUOUS_RESPONSE_DATA']
   ]) {
     const host = hostFor([response(url, model)]);
