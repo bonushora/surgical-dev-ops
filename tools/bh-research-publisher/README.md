@@ -46,6 +46,22 @@ Acrescente `--platform-fixture FILE` ao ensaio para consolidar as observações 
 
 A qualificação começa com mediação de leitura em sandbox, vinculada a uma decisão humana e a uma conta e destino aprovados. O mediador precisa limitar métodos, egress, artefatos, expiração e escopo de credenciais. Credenciais e execução dos efeitos permanecem fora da interface local do ensaio. A evidência de cada efeito autorizado exige leitura de retorno e recibos verificados.
 
+## Mediador local do Zenodo Sandbox
+
+`zenodo-sandbox-mediator.js` expõe `createFixtureHost(config)` e `createMediator(approval, host, options)` para ensaios em memória. O host aceita fixtures de resposta, conta e SHA-256 do manifesto e gera uma credencial fictícia efêmera quando `credentialAvailable` está habilitado. A credencial permanece no host. O mediador aceita somente um host construído por esse módulo. A CLI conserva os modos existentes e a interface local oferece somente transporte simulado.
+
+A aprovação sintética contém `mode: 'SYNTHETIC_ONLY'`, `origin: 'https://sandbox.zenodo.org'`, `accountId`, `manifestSha256`, `validFrom` e `expiresAt` em ISO canônico, `operations` e `depositIds`. A consulta `read({method, url, accountId, manifestSha256})` exige `GET`, URL canônica e o mesmo vínculo da aprovação. A janela de validade é conferida antes do transporte e antes da entrega dos dados.
+
+| Caminho exato | Operação aprovada | Dados admitidos |
+| --- | --- | --- |
+| `/api/deposit/depositions` | `LIST_DEPOSITIONS` | Registros do titular cujos IDs estejam no conjunto aprovado |
+| `/api/deposit/depositions/{id}` | `READ_DEPOSITION` | ID da URL, titular aprovado, estado e indicador de submissão |
+| `/api/deposit/depositions/{id}/files` | `LIST_FILES` | Inventário do depósito no envelope de fixture vinculado a ID e titular |
+
+A interface recusa query string, porta explícita, URL alternativa, redirecionamento, ID ambíguo e caminhos de efeitos. A resposta JSON em UTF-8 tem teto de 64 KiB e 100 itens por coleção. O timeout padrão de 1 s tem teto configurável de 5 s e cancela a espera do transporte falso. O mediador descarta campos de autoridade, links e metadados brutos e devolve dados projetados ou um código fixo de bloqueio. Resultados válidos são `OBSERVED_IN_FIXTURE`, com `externalVerification=NOT_EXECUTED` e autoridade externa falsa.
+
+Para uma integração futura, o host deverá autenticar a decisão humana, resolver uma concessão opaca por conta e manifesto e aplicar o mesmo escopo em cada requisição. A qualificação deverá provar TLS, egress restrito, recusa de redirecionamentos, limite de bytes durante o recebimento e cancelamento de I/O. O envelope de identidade de `/files` existe para a fixture. Sua correspondência com a conta e o depósito exigirá prova independente no host real. A criação de credenciais e o acesso autenticado dependem de uma autorização e qualificação próprias.
+
 ## Offline reservation recovery model / Modelo offline de recuperação
 
 `reservation-model.js` models intent, draft binding, reservation intent and DOI binding against exclusively synthetic observations. It deliberately blocks ambiguous retries, unowned drafts, mismatched identities and production inputs. Proposed states are not persisted by this module; the JSON round-trip regression test is not durable journal qualification. No real remote identity, reservation, authorization, sandbox or recovery claim follows. A trusted durable journal, mediated adapters, concurrency control and physical account readback remain mandatory.
