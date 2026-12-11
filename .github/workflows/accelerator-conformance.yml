@@ -174,21 +174,10 @@ jobs:
           exit "$canonical_test_exit_code"
 
       - name: Record BH-RPP C3 outcomes from the native suite
-        if: always() && steps.conformance.outputs.exit_code != ''
-        shell: bash
-        run: |
-          set -euo pipefail
-          tests=tests/accelerator/bh-research-publisher-synthetic-journal.test.js
-          if ! git grep -Fq "test('C3-F01 " -- "$tests"; then
-            exit 0 # Historical qualification refs precede the C3 regressions.
-          fi
-          grep -E '^(✔|✖|﹣) C3-F0[12] ' native-test.log | tee bh-rpp-c3-native.log
-          test "$(grep -c '^✔ C3-F01 ' bh-rpp-c3-native.log)" -eq 4
-          if [ "$RUNNER_OS" = Windows ]; then
-            test "$(grep -c '^﹣ C3-F02 .* # POSIX permission bits are unavailable on Windows' bh-rpp-c3-native.log)" -eq 1
-          else
-            test "$(grep -c '^✔ C3-F02 ' bh-rpp-c3-native.log)" -eq 1
-          fi
+        if: >-
+          always() && steps.conformance.outputs.exit_code != '' &&
+          (github.event_name != 'workflow_dispatch' || hashFiles('tools/bh-research-publisher/collect-c3-outcomes.js') != '')
+        run: node tools/bh-research-publisher/collect-c3-outcomes.js
 
       - name: Inspect customer package contents
         if: steps.conformance.outcome == 'success'
