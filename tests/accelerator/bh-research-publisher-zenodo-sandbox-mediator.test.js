@@ -256,3 +256,28 @@ test('Zenodo mediator refuses divergent deposit identities and ambiguous account
     assert.equal(host.observe().calls, 1);
   }
 });
+
+test('Zenodo mediator blocks contradictory submission states in detail and list responses', async () => {
+  const contradictions = [
+    {...deposition, submitted: true, state: 'unsubmitted'},
+    {...deposition, submitted: false, state: 'done'}
+  ];
+  const results = [];
+  for (const value of contradictions) {
+    const host = hostFor([response(DETAIL, value), response(LIST, [deposition, {...value, id: 18}])]);
+    const mediator = createMediator(authority({depositIds: [17,18]}), host);
+    results.push(await mediator.read(request()), await mediator.read(request(LIST)));
+    assert.equal(host.observe().calls, 2);
+  }
+  assert.deepEqual(results.map(result => result.status), ['BLOCKED','BLOCKED','BLOCKED','BLOCKED']);
+  for (const result of results) blocked(result, 'AMBIGUOUS_DEPOSITION_STATE');
+
+  for (const value of [{...deposition, submitted: true, state: 'done'},
+    {...deposition, submitted: true, state: 'inprogress'}]) {
+    const host = hostFor([response(DETAIL, value)]);
+    const result = await createMediator(authority(), host).read(request());
+    assert.equal(result.status, 'OBSERVED_IN_FIXTURE');
+    assert.deepEqual(result.data, value);
+    noAuthority(result);
+  }
+});

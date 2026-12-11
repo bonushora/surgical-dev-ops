@@ -201,6 +201,9 @@ function deposit(value, approval, requestedId) {
   if (owner !== approval.accountId || !approval.ids.has(id) || (requestedId !== undefined && id !== requestedId)) {
     deny('DEPOSITION_IDENTITY_MISMATCH');
   }
+  if ((state === 'unsubmitted' && submitted) || (state === 'done' && !submitted)) {
+    deny('AMBIGUOUS_DEPOSITION_STATE');
+  }
   return Object.freeze({id, owner, submitted, state});
 }
 
