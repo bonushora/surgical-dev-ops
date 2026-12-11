@@ -173,6 +173,12 @@ jobs:
           echo "exit_code=$canonical_test_exit_code" >> "$GITHUB_OUTPUT"
           exit "$canonical_test_exit_code"
 
+      - name: Record BH-RPP C3 outcomes from the native suite
+        if: >-
+          always() && steps.conformance.outputs.exit_code != '' &&
+          (github.event_name != 'workflow_dispatch' || hashFiles('tools/bh-research-publisher/collect-c3-outcomes.js') != '')
+        run: node tools/bh-research-publisher/collect-c3-outcomes.js
+
       - name: Inspect customer package contents
         if: steps.conformance.outcome == 'success'
         shell: bash
@@ -280,7 +286,9 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: qualification-evidence-${{ matrix.os }}-${{ github.run_id }}-${{ github.event_name == 'workflow_dispatch' && steps.exact_ref.outputs.resolved_sha || github.sha }}
-          path: qualification-evidence.json
+          path: |
+            qualification-evidence.json
+            bh-rpp-c3-native.log
           if-no-files-found: error
           retention-days: 30
 
