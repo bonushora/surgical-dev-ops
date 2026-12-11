@@ -1,4 +1,4 @@
-# BH-ResearchPublisher — R2 local planning candidate
+# BH-ResearchPublisher — local planning and rehearsal
 
 BH-RPP v1.1 / BH-SEP and BH-SDP v2.6. This standalone checkout tool is not included in the existing npm customer product.
 
@@ -8,15 +8,43 @@ Run from the repository checkout:
 node tools/bh-research-publisher/bh-publish.js --manifest /path/to/publication.json
 ```
 
-The command is read-only, offline, and reports PLAN_ONLY. It cannot reserve a DOI, publish, render PDF, access accounts, read tokens or perform network effects. No execution flag is accepted. A successful local plan does not verify Git identity, human scientific review, account consent, remote authority or any external publication.
+The default command reads the manifest and its source files offline and reports `PLAN_ONLY`. Repository identity, human scientific review, account consent, authority and publication each require separate evidence.
 
-The initial source manifest schema is validated by core.js. It names the work/version, environment, exclusive Zenodo API route, repository slug and source commit, resource type, license, author names and checksummed ORCIDs, a review reference and a list of files with relative paths, role, SHA-256 and number of exact `{{BH_DOI}}` slots. The manifest lives with its source files. For this initial boundary, paths are portable ASCII, source text is bounded UTF-8 Markdown/text/CFF/JSON, both PT-BR and EN must exist and each listed file declares one or more DOI slots. No arbitrary PDF editing is supported. Metadata completeness, actual scientific review, rendering, authorization, durable remote reconciliation and account integration remain mandatory subsequent work.
+The v1 source manifest names the work/version, environment, exclusive Zenodo API route, repository slug and source commit, resource type, license, authors and checksummed ORCIDs, a review reference and files with relative paths, roles, SHA-256 and exact `{{BH_DOI}}` slots. The manifest lives with its source files. Both schemas use portable ASCII paths, bounded UTF-8 Markdown/text/CFF/JSON, PT-BR and EN sources and one or more DOI slots per declared file. PDF rendering and validation, scientific review, external authority, durable remote reconciliation and account integration remain separate requirements.
 
 The pure text derivation helper is exercised using a synthetic DOI string only. It preserves other source bytes, emits final hashes and does not write files or claim reservation. The local reader rejects links and checks file identity; this is not a qualified hostile-concurrency sandbox or a production authorization gate.
 
 ## Português
 
-Candidato local da R2, somente leitura e offline. O comando acima valida estrutura, hashes, presença das duas línguas e marcadores DOI. O resultado PLAN_ONLY não autoriza efeitos externos. A derivação textual é testada com DOI sintético, sem modificar fontes. PDF, metadados completos, autorização vinculada, recuperação durável, contas e publicação real permanecem pendentes. Nenhuma credencial deve constar no manifesto. O programa não integra o pacote comercial atual.
+Candidato local da R2, com planejamento offline e ensaio explícito. O comando acima valida estrutura, hashes, presença das duas línguas e marcadores DOI. O resultado `PLAN_ONLY` concede zero efeitos externos. PDF, equivalência científica, autoridade externa, recuperação remota e acesso às contas exigem provas próprias. A derivação textual produz hashes em memória a partir do DOI sintético. Mantenha credenciais fora dos arquivos de entrada.
+
+## Manifesto e ensaio local
+
+O planejamento aceita `bh.research.source_manifest.v1` e `bh.research.source_manifest.v2`. No esquema v2, `repository.ref` vincula a ref de origem. `metadata` contém título, resumo e palavras-chave em `pt-BR` e `en`, data ISO ou `null`, referência à revisão dos direitos, acesso e relações DOI. Cada autor inclui referência de confirmação do ORCID e afiliação confirmada ou `null`. Cada arquivo declara sua licença, hash e quantidade de campos DOI. O plano retorna esses dados aprovados conforme declarados e vincula os bytes exatos do manifesto.
+
+O mesmo ponto de entrada gera um pedido de aprovação sintética e retoma o checkpoint local.
+
+```sh
+node tools/bh-research-publisher/bh-publish.js --simulation-request --manifest publication.json
+node tools/bh-research-publisher/bh-publish.js --simulate --manifest publication.json --approval approval.json --journal PRIVATE_DIR --observe observation.json
+```
+
+O aprovador fornece o objeto `approvalRequest` com `expiresAt` em UTC no formato ISO canônico. O ensaio exige esquema v2, ambiente `sandbox`, aprovação vinculada ao manifesto, custo zero e um diretório existente, privado e confiável. O arquivo de observação usa o esquema `bh.rpp.synthetic-observation.v1` com `expectedPhase`, `kind`, `draftId` e `reservedDoi`. Para ausência, use `UNBOUND`, `ABSENT` e dois valores `null`. Consulte a fase e a próxima dependência no relatório antes de fornecer a próxima observação. Repita a última observação confirmada com a mesma aprovação para recuperar seu resultado. Preserve um lock retido para análise.
+
+Os registros do ensaio incluem a fase esperada e o hash da aprovação dentro da cadeia C3. A cadeia legada e a cadeia vinculada são aceitas somente nos respectivos modos. Manifesto alterado, aprovação expirada, rascunho divergente ou observação ambígua bloqueiam a transição. A revisão do diretório e das ACLs da plataforma continua sob responsabilidade de quem fornece o journal. O modo `--simulate` grava somente o checkpoint sintético local e reporta autoridade de publicação falsa.
+
+Acrescente `--platform-fixture FILE` ao ensaio para consolidar as observações depois de vincular o DOI no modelo. O envelope `bh.rpp.synthetic-platform-fixture.v1` contém `github` com `repository` e `ref`, `zenodo`, `datacite` e uma lista `orcid`. A conta do rascunho é fixa no modelo local. A saída discrimina cada verificação e conserva `externalVerification=NOT_EXECUTED`. Um relatório de ensaio válido mantém `operationalStatus=BLOCKED` até existir evidência operacional.
+
+## Fronteiras de integração
+
+| Plataforma | Contrato de qualificação |
+| --- | --- |
+| GitHub | Vincular repositório, ref e commit. Antes de entrega autorizada, conferir workflows, webhooks, visibilidade e inventário real de arquivos. Reconciliar ref e bytes após efeito incerto. |
+| Zenodo | Usar a rota API exclusiva para a versão com DOI nos arquivos. Vincular ambiente, titular, rascunho e leitura do DOI de versão reservado. Reconciliar o mesmo rascunho antes de repetir uma operação ambígua. |
+| DataCite | Conferir DOI resolvendo para o registro esperado, estado findable, criadores, ORCID e relações aplicáveis. Tratar atraso como pendência. |
+| ORCID | Com consentimento do titular, conferir o DOI de versão como `self` no registro esperado. Documentar a origem DataCite e eventual dependência de visibilidade. |
+
+A qualificação começa com mediação de leitura em sandbox, vinculada a uma decisão humana e a uma conta e destino aprovados. O mediador precisa limitar métodos, egress, artefatos, expiração e escopo de credenciais. Credenciais e execução dos efeitos permanecem fora da interface local do ensaio. A evidência de cada efeito autorizado exige leitura de retorno e recibos verificados.
 
 ## Offline reservation recovery model / Modelo offline de recuperação
 
@@ -26,7 +54,7 @@ O modelo não executa efeitos nem persiste o journal. A retomada simulada é dis
 
 ## Local synthetic journal / Journal sintético local
 
-`synthetic-journal.js` persists proposed synthetic transitions in a bounded append-only JSONL file, with exclusive local lock, file fsync, hash chaining, replay validation and readback. Corrupt/partial history or a stale lock blocks further writes; no automatic lock clearing. The directory must be trusted and private. Hashes provide consistency, not authenticity. File fsync does not establish directory durability across power loss; production concurrency, authorization, trusted storage and native durability remain unqualified. This module has no remote effects and is not wired into the read-only CLI.
+`synthetic-journal.js` persists proposed synthetic transitions in a bounded append-only JSONL file, with exclusive local lock, file fsync, hash chaining, replay validation and readback. Corrupt or partial history and stale locks block further writes. The operator reviews retained locks and supplies a trusted, private directory. Hashes check consistency. Production concurrency, authenticated authority, trusted storage and directory durability across power loss require separate qualification.
 
 O journal local é experimental: testa reabertura, integridade e recusa de ambiguidades sem efeitos externos. Não comprova recuperação real no Zenodo nem durabilidade em falha de energia.
 
