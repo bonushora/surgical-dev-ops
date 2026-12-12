@@ -2,9 +2,9 @@
 'use strict';
 
 const { plan } = require('./core');
-const {requestFor, run} = require('./simulation');
+const {requestFor, runWithHost} = require('./simulation');
 const args = process.argv.slice(2);
-try {
+async function main() {
   let result;
   if (args.length === 2 && args[0] === '--manifest' && args[1]) {
     result = plan(args[1]);
@@ -13,13 +13,15 @@ try {
   } else if (args[0] === '--simulate' && [9,11].includes(args.length) &&
       ['--manifest','--approval','--journal','--observe'].every((flag,i) => args[i*2+1] === flag && args[i*2+2]) &&
       (args.length === 9 || (args[9] === '--platform-fixture' && args[10]))) {
-    result = run(args[2], args[4], args[6], args[8], args[10]);
+    result = await runWithHost(args[2], args[4], args[6], args[8], args[10]);
   } else {
     throw new Error('PLAN_ONLY_USAGE');
   }
   process.stdout.write(JSON.stringify(result, null, 2) + '\n');
   if (result.status === 'BLOCKED') process.exitCode = 1;
-} catch (error) {
+}
+
+main().catch(error => {
   // Do not print arbitrary exception content, filesystem paths or source text.
   const code = /^[A-Z_]{3,64}$/.test(error.message) ? error.message : 'LOCAL_VALIDATION_FAILED';
   if (args[0] === '--simulate') {
@@ -36,4 +38,4 @@ try {
   }
   process.stderr.write('BLOCKED: ' + code + '\nUsage: node tools/bh-research-publisher/bh-publish.js --manifest publication.json\n');
   process.exitCode = 1;
-}
+});

@@ -243,6 +243,7 @@ test('BH-RPP reports approved platform identities, pending readback and mismatch
   assert.equal(runResult.code,0,runResult.stderr);
   const matched = JSON.parse(runResult.stdout);
   assert.deepEqual(matched.derivedManifest,result.derivedManifest);
+  assert.equal(matched.hostDecision,undefined);
   assert.equal(matched.platformVerification.status,'MATCH_IN_MODEL');
   assert.equal(matched.platformVerification.externalVerification,'NOT_EXECUTED');
   assert.equal(matched.credentialMediation,'EXTERNAL_BROKER_NOT_CONNECTED');
@@ -310,6 +311,12 @@ test('Publisher CLI binds the verified profile, approved concept and journal res
   const result = await invoke([...f.cliArgs,'--platform-fixture',f.platformsFile]);
   assert.equal(result.code,0,result.stderr);
   const r = JSON.parse(result.stdout);
+  assert.equal(r.hostDecision.decision,'OBSERVED_OFFLINE_FIXTURE');
+  assert.equal(r.hostDecision.fixtureCalls,1);
+  assert.equal(r.hostDecision.profileSha256,r.containmentProfile.manifestSha256);
+  assert.equal(r.hostDecision.externalVerification,'NOT_EXECUTED');
+  assert.equal(r.hostDecision.authenticatedAccount,false);
+  assert.equal(r.credentialMediation,'EXTERNAL_BROKER_NOT_CONNECTED');
   assert.equal(r.containmentProfile.state,'VERIFIED');
   assert.equal(r.containmentProfile.components,8);
   assert.equal(r.containmentProfile.createsAuthority,false);
@@ -390,4 +397,16 @@ test('Publisher excludes ambiguous or production concepts before requesting simu
     assert.throws(() => requestFor(f.manifestFile),/UNSUPPORTED_CONCEPT_BINDING/);
   }
   assert.deepEqual(fs.readdirSync(f.journal),[]);
+});
+
+test('Publisher CLI omits synthetic host dispatch for partial or contradictory pairs', async t => {
+  const {f,data} = pairFixture(t);
+  for (const [concept,status] of [[null,'PENDING'],[data.datacite,'BLOCKED']]) {
+    f.write(f.platformsFile,{...data,concept});
+    const result = await invoke([...f.cliArgs,'--platform-fixture',f.platformsFile]);
+    const report = JSON.parse(result.stdout);
+    assert.equal(report.platformVerification.status,status);
+    assert.equal(report.hostDecision,undefined);
+    assert.equal(report.operationalStatus,'BLOCKED');
+  }
 });

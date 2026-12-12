@@ -106,7 +106,7 @@ function verifiedProfile() {
   throw new Error('PROFILE_NOT_VERIFIED');
 }
 
-function run(manifestPath, approvalFile, journalRoot, observationFile, platformFile) {
+function prepare(manifestPath, approvalFile, journalRoot, observationFile, platformFile) {
   const containmentProfile = verifiedProfile();
   const source = inspectManifest(manifestPath);
   const expected = approvalRequest(source);
@@ -125,7 +125,7 @@ function run(manifestPath, approvalFile, journalRoot, observationFile, platformF
   const blocked = checkpoint.result.decision === 'BLOCKED';
   const derivedManifest = !blocked && state.phase === 'DOI_BOUND' ? deriveManifest(source, state, files) : null;
   const platformVerification = verify(fixture, derivedManifest, source.manifest);
-  return {
+  const report = {
     schema: 'bh.rpp.synthetic-report.v1',
     mode: 'SYNTHETIC_ONLY',
     status: blocked || platformVerification.status === 'BLOCKED' ? 'BLOCKED' : 'SYNTHETIC_RECORDED',
@@ -143,6 +143,30 @@ function run(manifestPath, approvalFile, journalRoot, observationFile, platformF
     additionalCostBRL: 0,
     remoteEffects: 0
   };
+  return {report, expiresAt:approval.value.expiresAt};
 }
 
-module.exports = Object.freeze({requestFor, run});
+function run(...args) {
+  return prepare(...args).report;
+}
+
+async function runWithHost(...args) {
+  const {report, expiresAt} = prepare(...args);
+  const v = report.platformVerification;
+  if (report.status !== 'SYNTHETIC_RECORDED' || v.status !== 'MATCH_IN_MODEL' ||
+      v.pair?.decision !== 'MATCH_IN_MODEL') return report;
+  const derived = report.derivedManifest;
+  if (!derived || derived.sourceManifestSha256 !== report.plan.manifestSha256 ||
+      derived.versionDoi !== v.zenodo.reservedDoi) throw new Error('HOST_INPUT_MISMATCH');
+  const {openSyntheticHost} = require('../../accelerator/adapters/bh-rpp-synthetic-host');
+  const session = openSyntheticHost({manifestSha256:derived.sourceManifestSha256,
+    approvalSha256:report.approvalSha256, depositId:Number(derived.draftId),
+    versionDoi:derived.versionDoi, expiresAt});
+  const hostDecision = await session.read(JSON.stringify(session.request));
+  if (hostDecision.decision !== 'OBSERVED_OFFLINE_FIXTURE') {
+    return {...report, hostDecision, status:'BLOCKED', nextLocalAction:'REVIEW_HOST_DECISION'};
+  }
+  return {...report, hostDecision};
+}
+
+module.exports = Object.freeze({requestFor, run, runWithHost});
