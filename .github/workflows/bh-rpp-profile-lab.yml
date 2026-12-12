@@ -1,0 +1,36 @@
+name: BH-RPP offline profile lab
+on:
+  push:
+    branches: [qualify/bh-rpp-profile-bound-lab-v1]
+permissions:
+  contents: read
+jobs:
+  offline:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - name: Preserve pinned bytes on checkout
+        shell: bash
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.18.0'
+          package-manager-cache: false
+      - name: Verify identity, offline tests and scoped receipt
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(node --version)" = v24.18.0
+          node -p 'JSON.stringify({os:process.platform,arch:process.arch,node:process.version,sha:process.env.GITHUB_SHA})'
+          node --test --test-concurrency=1 --test-reporter=tap tests/accelerator/bh-rpp-profile-bound-read-lab.test.js tests/accelerator/bh-research-publisher-zenodo-*.test.js | tee "$RUNNER_TEMP/rpp.tap"
+          node -e "const lines=require('node:fs').readFileSync(process.argv[1],'utf8').split(/\\r?\\n/); for(const n of ['tests 151','pass 151','fail 0','cancelled 0','skipped 0','todo 0'])require('node:assert/strict').ok(lines.includes('# '+n),n)" "$RUNNER_TEMP/rpp.tap"
+          node tools/bh-research-publisher/profile-bound-read-lab.js --synthetic-only
+          git diff --exit-code
