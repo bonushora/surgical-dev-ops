@@ -4,7 +4,7 @@ const {isDeepStrictEqual} = require('node:util');
 const {deriveDoiText, inspectManifest, keys, readJson, sha} = require('./core');
 const {assess, initial} = require('./reservation-model');
 const {step} = require('./synthetic-journal');
-const {verify, readFixture} = require('./simulation-verification');
+const {conceptFor, verify, readFixture} = require('./simulation-verification');
 
 const accountRef = 'local-fixture';
 const effects = Object.freeze(['record-local-intent','reconcile-fixture','derive-text']);
@@ -19,6 +19,7 @@ const dependencies = Object.freeze({
 function approvalRequest({manifest,result}) {
   if (manifest.environment !== 'sandbox') throw new Error('SYNTHETIC_SANDBOX_REQUIRED');
   if (!manifest.metadata) throw new Error('BILINGUAL_MANIFEST_REQUIRED');
+  conceptFor(manifest);
   return {
     schema: 'bh.rpp.synthetic-approval.v1',
     mode: 'SYNTHETIC_ONLY',
@@ -87,13 +88,32 @@ function deriveManifest(source, state, files) {
   return {...manifest, sha256: sha(JSON.stringify(manifest))};
 }
 
+function verifiedProfile() {
+  try {
+    const loader = require('../../accelerator/core/containment-profile-loader');
+    const profile = loader.loadContainmentProfile();
+    if (profile.state === 'VERIFIED' && profile.schema === loader.PROFILE_SCHEMA &&
+        profile.profileId === loader.PROFILE_ID && profile.createsAuthority === false &&
+        profile.manifest.generation === 3 && profile.components.length === 8 &&
+        profile.manifest.minimumRuntime === require('../../package.json').version &&
+        profile.manifest.sha256 === '9100f46f924247a003881e9bccc3802574b139553e9a716c8d3922197ba124c2') {
+      return {state: profile.state, id: profile.profileId, manifestSha256: profile.manifest.sha256,
+        components: profile.components.length, createsAuthority: false};
+    }
+  } catch {
+    // Keep file paths and arbitrary loader errors out of CLI reports.
+  }
+  throw new Error('PROFILE_NOT_VERIFIED');
+}
+
 function run(manifestPath, approvalFile, journalRoot, observationFile, platformFile) {
+  const containmentProfile = verifiedProfile();
   const source = inspectManifest(manifestPath);
   const expected = approvalRequest(source);
   const binding = {manifestSha256: expected.manifestSha256, logicalKey: expected.logicalKey,
     environment: expected.environment, accountRef: expected.accountRef};
   const {observation, expectedPhase} = readObservation(observationFile, binding);
-  const fixture = platformFile ? readFixture(platformFile) : null;
+  const fixture = platformFile ? readFixture(platformFile, source.manifest) : null;
   const approval = readJson(approvalFile);
   checkApproval(approval.value, expected);
   // Validate derivation size and slots before recording the modeled DOI.
@@ -109,6 +129,7 @@ function run(manifestPath, approvalFile, journalRoot, observationFile, platformF
     schema: 'bh.rpp.synthetic-report.v1',
     mode: 'SYNTHETIC_ONLY',
     status: blocked || platformVerification.status === 'BLOCKED' ? 'BLOCKED' : 'SYNTHETIC_RECORDED',
+    containmentProfile,
     plan: source.result,
     approvalSha256: approval.sha256,
     checkpoint,

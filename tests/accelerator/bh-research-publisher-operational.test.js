@@ -92,9 +92,9 @@ function platformFixtures() {
   };
 }
 
-function invoke(args) {
+function invoke(args, program = cli) {
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, [cli, ...args], {stdio:['ignore','pipe','pipe'], timeout:15000});
+    const child = spawn(process.execPath, [program, ...args], {stdio:['ignore','pipe','pipe'], timeout:15000});
     let stdout = '';
     let stderr = '';
     child.stdout.setEncoding('utf8').on('data', chunk => {stdout += chunk;});
@@ -263,4 +263,131 @@ test('BH-RPP reports approved platform identities, pending readback and mismatch
   assert.equal(blocked.platformVerification.github.reason,'GITHUB_IDENTITY_MISMATCH');
   assert.equal(blocked.platformVerification.zenodo.reason,'ZENODO_DRAFT_MISMATCH');
   assert.deepEqual(fs.readFileSync(f.journalFile),before);
+});
+
+const conceptDoi = '10.5072/zenodo.16';
+function pairFixture(t) {
+  const f = fixture(t);
+  f.manifest.metadata.relations = [{type:'IsVersionOf', doi:conceptDoi}];
+  f.save();
+  f.approve();
+  reachDoi(f);
+  const data = platformFixtures();
+  data.schema = 'bh.rpp.synthetic-platform-fixture.v2';
+  data.concept = structuredClone(data.datacite);
+  data.concept.data.id = conceptDoi;
+  const link = (relationType, relatedIdentifier) => ({relationType, relatedIdentifier, relatedIdentifierType:'DOI'});
+  Object.assign(data.concept.data.attributes, {doi:conceptDoi, url:'https://sandbox.zenodo.org/records/16',
+    relatedIdentifiers:[link('HasVersion',doi)]});
+  data.datacite.data.attributes.relatedIdentifiers = [link('IsVersionOf',conceptDoi)];
+  const client = '0000-0001-8099-6984';
+  const summary = (self, other) => ({
+    source:{'source-name':{value:'DataCite'}, 'source-client-id':{
+      path:client, uri:'https://orcid.org/client/'+client, host:'orcid.org'}},
+    'external-ids':{'external-id':[self,other].map((value,index) => ({
+      'external-id-type':'doi','external-id-value':value,
+      'external-id-relationship':index ? 'version-of' : 'self'
+    }))}
+  });
+  data.orcid[0].works.group[0]['work-summary'] = [summary(doi,conceptDoi),summary(conceptDoi,doi)];
+  const before = fs.readFileSync(f.journalFile);
+  const check = (input, status) => {
+    f.write(f.platformsFile,input);
+    const report = f.execute(f.platformsFile);
+    assert.equal(report.platformVerification.status,status);
+    assert.equal(report.operationalStatus,'BLOCKED');
+    assert.equal(report.publicationAuthorityGranted,false);
+    assert.equal(report.remoteEffects,0);
+    assert.deepEqual(fs.readFileSync(f.journalFile),before);
+    return report;
+  };
+  return {f,data,check};
+}
+
+test('Publisher CLI binds the verified profile, approved concept and journal reservation', async t => {
+  const {f,data} = pairFixture(t);
+  f.write(f.platformsFile,data);
+  const result = await invoke([...f.cliArgs,'--platform-fixture',f.platformsFile]);
+  assert.equal(result.code,0,result.stderr);
+  const r = JSON.parse(result.stdout);
+  assert.equal(r.containmentProfile.state,'VERIFIED');
+  assert.equal(r.containmentProfile.components,8);
+  assert.equal(r.containmentProfile.createsAuthority,false);
+  assert.equal(r.derivedManifest.versionDoi,doi);
+  assert.equal(r.platformVerification.zenodo.reservedDoi,doi);
+  assert.equal(r.platformVerification.pair.decision,'MATCH_IN_MODEL');
+  assert.equal(r.platformVerification.status,'MATCH_IN_MODEL');
+  assert.equal(r.operationalStatus,'BLOCKED');
+  assert.equal(r.publicationAuthorityGranted,false);
+  assert.equal(r.remoteEffects,0);
+});
+
+test('Publisher blocks reservation, version, concept and ORCID provenance contradictions', t => {
+  const {data,check} = pairFixture(t);
+  for (const change of [
+    d => {d.zenodo.metadata.prereserve_doi.doi = conceptDoi;},
+    d => {d.datacite.data.attributes.doi = conceptDoi;},
+    d => {d.concept.data.id = doi;},
+    d => {d.concept.data.attributes.relatedIdentifiers[0].relatedIdentifier = conceptDoi;},
+    d => {d.datacite.data.attributes.relatedIdentifiers = null;},
+    d => {d.concept.data.attributes.creators[0].nameIdentifiers[0].nameIdentifier = 'other';},
+    d => {delete d.orcid[0].works.group[0]['work-summary'][1].source;},
+    d => {d.orcid[0].works.group[0]['work-summary'][0].source['source-orcid'] = {path:orcid};}
+  ]) {
+    const copy = structuredClone(data);
+    change(copy);
+    assert.equal(check(copy,'BLOCKED').status,'BLOCKED');
+  }
+});
+
+test('Publisher keeps partial observations pending and preserves the same reservation', t => {
+  const {data,check} = pairFixture(t);
+  for (const partial of [{concept:null},{zenodo:null},{datacite:null},{orcid:[]}]) {
+    const r = check({...data,...partial},'PENDING');
+    assert.equal(r.platformVerification.pair.decision,'PENDING');
+    assert.equal(r.derivedManifest.versionDoi,doi);
+  }
+  data.concept.data.attributes.creators[0].nameIdentifiers[0].nameIdentifier = 'https://orcid.org/'+orcid;
+  check(data,'MATCH_IN_MODEL');
+});
+
+test('Publisher requires the pair schema for an approved concept and rejects an unapproved pair', t => {
+  const {f,data} = pairFixture(t);
+  f.write(f.platformsFile,platformFixtures());
+  assert.throws(() => f.execute(f.platformsFile),/PAIR_SCHEMA_MISMATCH/);
+  const other = fixture(t);
+  other.approve();
+  other.observe('UNBOUND','ABSENT');
+  other.write(other.platformsFile,data);
+  assert.throws(() => other.execute(other.platformsFile),/PAIR_SCHEMA_MISMATCH/);
+  assert.deepEqual(fs.readdirSync(other.journal),[]);
+});
+
+test('Publisher CLI refuses a changed runtime component before creating journal files', async t => {
+  const f = fixture(t);
+  f.approve();
+  f.observe('UNBOUND','ABSENT');
+  const root = path.resolve(__dirname,'../..');
+  const copy = path.join(f.root,'copy');
+  for (const name of ['package.json','protocols/v2.4','accelerator/core/containment-profile-loader.js',
+    'tools/bh-research-publisher']) {
+    fs.cpSync(path.join(root,name),path.join(copy,name),{recursive:true});
+  }
+  fs.appendFileSync(path.join(copy,'protocols/v2.4/BH-SEP.md'),'changed');
+  const result = await invoke(f.cliArgs,path.join(copy,path.relative(root,cli)));
+  assert.equal(result.code,1);
+  assert.equal(JSON.parse(result.stdout).reason,'PROFILE_NOT_VERIFIED');
+  assert.deepEqual(fs.readdirSync(f.journal),[]);
+});
+
+test('Publisher excludes ambiguous or production concepts before requesting simulation approval', t => {
+  const f = fixture(t);
+  const relation = {type:'IsVersionOf',doi:conceptDoi};
+  for (const links of [[relation,relation],[{...relation,doi:'10.5281/zenodo.16'}],
+    [relation,{type:'HasVersion',doi}]]) {
+    f.manifest.metadata.relations = links;
+    f.save();
+    assert.throws(() => requestFor(f.manifestFile),/UNSUPPORTED_CONCEPT_BINDING/);
+  }
+  assert.deepEqual(fs.readdirSync(f.journal),[]);
 });
