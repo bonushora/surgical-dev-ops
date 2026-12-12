@@ -31,6 +31,6 @@ jobs:
           test "$(node --version)" = v24.18.0
           node -p 'JSON.stringify({os:process.platform,arch:process.arch,node:process.version,sha:process.env.GITHUB_SHA})'
           node --test --test-concurrency=1 --test-reporter=tap tests/accelerator/bh-rpp-profile-bound-read-lab.test.js tests/accelerator/bh-research-publisher-zenodo-*.test.js | tee "$RUNNER_TEMP/rpp.tap"
-          node -e "const lines=require('node:fs').readFileSync(process.argv[1],'utf8').split(/\\r?\\n/); for(const n of ['tests 151','pass 151','fail 0','cancelled 0','skipped 0','todo 0'])require('node:assert/strict').ok(lines.includes('# '+n),n)" "$RUNNER_TEMP/rpp.tap"
+          node -e "const lines=require('node:fs').readFileSync(process.argv[1],'utf8').split(/\\r?\\n/); for(const n of ['tests 156','pass 156','fail 0','cancelled 0','skipped 0','todo 0'])require('node:assert/strict').ok(lines.includes('# '+n),n)" "$RUNNER_TEMP/rpp.tap"
           node tools/bh-research-publisher/profile-bound-read-lab.js --synthetic-only
           git diff --exit-code
