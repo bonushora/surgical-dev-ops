@@ -183,7 +183,7 @@ identifies the customer surface. The documented active normative profile is
 BH-SEP/BH-SDP v2.4 with integrated containment. Updating documentation alone
 does not qualify or switch a deployed runtime.
 
-v2.6 is the latest documentary version for newly authorized missions; the active protected profile remains v2.4.
+v2.7 guides newly authorized missions. The active protected profile remains v2.4.
 
 ### v2.2 — Historical — preserved
 
@@ -243,7 +243,7 @@ The active protected profile is BH-SEP v2.4 + BH-SDP v2.4 with containment integ
 
 v2.5 integrates anti-friction requirements into the protocol texts themselves. This is a normative documentation update for newly authorized missions, **not** a runtime migration or qualification. The trusted containment loader remains pinned to the v2.4 profile until separately qualified.
 
-### v2.6 — Current documentary version — completion and delivery
+### v2.6 — Completion and delivery
 
 - [BH-SEP v2.6 — normative original PT-BR](./protocols/v2.6/BH-SEP.md)
 - [BH-SDP v2.6 — normative original PT-BR](./protocols/v2.6/BH-SDP.md)
@@ -253,6 +253,17 @@ v2.5 integrates anti-friction requirements into the protocol texts themselves. T
 - [BH-SEP + BH-SDP v2.6 — combined EN copy](./protocols/v2.6/BH-PROTOCOLS_EN.md)
 
 v2.6 integrates terminal boundaries, scope freeze, incursion admission, mandatory closure, and terminal continuity into the protocols. Prospective documentary application to authorized missions only; the protected v2.4 profile remains unchanged. This is not runtime activation.
+
+### v2.7 — Adaptive Intelligence & Deterministic Execution
+
+- [BH-SEP v2.7 — normative original PT-BR](./protocols/v2.7/BH-SEP.md)
+- [BH-SDP v2.7 — normative original PT-BR](./protocols/v2.7/BH-SDP.md)
+- [BH-SEP v2.7 — EN translation](./protocols/v2.7/BH-SEP_EN.md)
+- [BH-SDP v2.7 — EN translation](./protocols/v2.7/BH-SDP_EN.md)
+- [BH-SEP + BH-SDP v2.7 — combined PT-BR copy](./protocols/v2.7/BH-PROTOCOLS.md)
+- [BH-SEP + BH-SDP v2.7 — combined EN copy](./protocols/v2.7/BH-PROTOCOLS_EN.md)
+
+BH-SEP 44–48 and BH-SDP 19–21 govern task effort, handoff and resumption. All mandatory validation remains in force.
 
 Future versions must use new versioned paths and must not overwrite or redirect
 the original RAW artifacts. See [Protocol Preservation](./protocols/README.md)
