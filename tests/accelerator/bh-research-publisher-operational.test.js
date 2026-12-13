@@ -59,7 +59,7 @@ function fixture(t) {
   const execute = platforms => run(manifestFile, approvalFile, journal, observationFile, platforms);
   const journalFile = path.join(journal, plan(manifestFile).logicalKey + '.jsonl');
   const cliArgs = ['--simulate','--manifest',manifestFile,'--approval',approvalFile,'--journal',journal,'--observe',observationFile];
-  return {root, journal, journalFile, manifestFile, approvalFile, platformsFile, manifest, files,
+  return {root, journal, journalFile, manifestFile, approvalFile, observationFile, platformsFile, manifest, files,
     write, save, approve, observe, execute, cliArgs};
 }
 
@@ -432,4 +432,58 @@ test('Publisher blocks child failure without retrying locally or rewriting the b
   assert.equal(report.status,'BLOCKED');
   assert.equal(report.publicationAuthorityGranted,false);
   assert.deepEqual(fs.readFileSync(f.journalFile),journal);
+});
+
+test('Linux guarded simulation checks the policy before consuming and refuses another launch',
+  {skip:process.platform !== 'linux' || process.geteuid() === 0}, async t => {
+  const {f,data} = pairFixture(t);
+  f.write(f.platformsFile,data);
+  const {runWithHost} = require('../../tools/bh-research-publisher/simulation');
+  const before = fs.readFileSync(f.journalFile);
+  const dir = path.join(f.root,'private');
+  fs.mkdirSync(dir,{mode:0o700});
+  const policyPath = path.join(f.root,'readonly.json');
+  const p = {schema:'bh.rpp.linux.offline-policy.v1',contract:'BH-RPP-LINUX-READ-01',
+    operation:'READ_DEPOSITION',externalEgress:false,accountId:1,
+    profileSha256:'9100f46f924247a003881e9bccc3802574b139553e9a716c8d3922197ba124c2',
+    hostUid:process.geteuid(),manifestSha256:sha(fs.readFileSync(f.manifestFile)),
+    approvalSha256:sha(fs.readFileSync(f.approvalFile)),depositId:17,
+    validFrom:new Date(Date.now()-1000).toISOString(),expiresAt:new Date(Date.now()+60000).toISOString()};
+  // Model the administrator's directory metadata without touching system paths.
+  const external='/etc/bonushora/bh-rpp/read-once.json';
+  const state='/var/lib/bonushora/bh-rpp';
+  const parents = new Set(['/','/var','/var/lib','/etc','/etc/bonushora/bh-rpp','/etc/bonushora','/var/lib/bonushora']);
+  const local = name => typeof name==='string' && (name===state || name.startsWith(state+'/')) ?
+    dir+name.slice(state.length) : name;
+  const {lstatSync,openSync,fstatSync} = fs;
+  let policyFd, admin = false;
+  t.mock.method(fs,'lstatSync',(name,...args)=>parents.has(name) ?
+    {uid:0,mode:0o755,isDirectory:()=>true} : lstatSync(local(name),...args));
+  t.mock.method(fs,'openSync',(name,...args)=>{
+    const fd = openSync(name===external ? policyPath : local(name),...args);
+    policyFd = name===external ? fd : undefined;
+    return fd;
+  });
+  t.mock.method(fs,'fstatSync',(fd,...args)=>{
+    const info = fstatSync(fd,...args);
+    if (fd===policyFd && admin) { info.uid=0; info.mode=0o100644; }
+    return info;
+  });
+  const runGuarded = () => runWithHost(f.manifestFile,f.approvalFile,f.journal,
+    f.observationFile,f.platformsFile,true);
+  fs.writeFileSync(policyPath,JSON.stringify(p)+'\n');
+  await assert.rejects(runGuarded,/HOST_POLICY_UNVERIFIED/);
+  admin = true;
+  require("../../accelerator/adapters/bh-rpp-linux-policy").inspect();
+  fs.writeFileSync(policyPath,JSON.stringify({...p,depositId:18})+'\n');
+  await assert.rejects(runGuarded,/HOST_BINDING_MISMATCH/);
+  assert.deepEqual(fs.readdirSync(dir),[]);
+  fs.writeFileSync(policyPath,JSON.stringify(p)+'\n');
+  const result = await runGuarded();
+  assert.equal(result.offlineConsumption.status,'ATTEMPT_CONSUMED');
+  assert.equal(result.hostDecision.fixtureCalls,1);
+  assert.equal(result.operationalStatus,'BLOCKED');
+  assert.equal(result.publicationAuthorityGranted,false);
+  await assert.rejects(runGuarded,/ALREADY_CONSUMED/);
+  assert.deepEqual(fs.readFileSync(f.journalFile),before);
 });

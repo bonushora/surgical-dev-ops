@@ -106,7 +106,7 @@ function verifiedProfile() {
   throw new Error('PROFILE_NOT_VERIFIED');
 }
 
-function prepare(manifestPath, approvalFile, journalRoot, observationFile, platformFile) {
+function prepare(manifestPath, approvalFile, journalRoot, observationFile, platformFile, hostPolicy = null) {
   const containmentProfile = verifiedProfile();
   const source = inspectManifest(manifestPath);
   const expected = approvalRequest(source);
@@ -116,6 +116,13 @@ function prepare(manifestPath, approvalFile, journalRoot, observationFile, platf
   const fixture = platformFile ? readFixture(platformFile, source.manifest) : null;
   const approval = readJson(approvalFile);
   checkApproval(approval.value, expected);
+  if (hostPolicy && (hostPolicy.manifestSha256 !== binding.manifestSha256 ||
+      hostPolicy.approvalSha256 !== approval.sha256 ||
+      fixture?.schema !== 'bh.rpp.synthetic-platform-fixture.v2' ||
+      observation.draftId !== String(hostPolicy.depositId) ||
+      observation.reservedDoi !== '10.5072/zenodo.' + hostPolicy.depositId)) {
+    throw new Error('HOST_BINDING_MISMATCH');
+  }
   // Validate derivation size and slots before recording the modeled DOI.
   const files = observation.reservedDoi && deriveFiles(source.sources, observation.reservedDoi);
 
@@ -150,8 +157,15 @@ function run(...args) {
   return prepare(...args).report;
 }
 
-async function runWithHost(...args) {
-  const {report, expiresAt} = prepare(...args);
+async function runWithHost(source, approval, journal, observation, fixture, once = false) {
+  const guard = once ? require('../../accelerator/adapters/bh-rpp-linux-policy') : null;
+  let policy = null;
+  if (guard) {
+    const ready = guard.readiness();
+    if (ready.status !== 'OFFLINE_POLICY_OBSERVED') throw new Error(ready.reason);
+    policy = guard.inspect();
+  }
+  const {report, expiresAt} = prepare(source, approval, journal, observation, fixture, policy);
   const v = report.platformVerification;
   if (report.status !== 'SYNTHETIC_RECORDED' || v.status !== 'MATCH_IN_MODEL' ||
       v.pair?.decision !== 'MATCH_IN_MODEL') return report;
@@ -159,9 +173,15 @@ async function runWithHost(...args) {
   if (!derived || derived.sourceManifestSha256 !== report.plan.manifestSha256 ||
       derived.versionDoi !== v.zenodo.reservedDoi) throw new Error('HOST_INPUT_MISMATCH');
   const {readThroughChild} = require('../../accelerator/adapters/bh-rpp-host-process');
-  const hostDecision = readThroughChild({manifestSha256:derived.sourceManifestSha256,
+  const request = {manifestSha256:derived.sourceManifestSha256,
     approvalSha256:report.approvalSha256, depositId:Number(derived.draftId),
-    versionDoi:derived.versionDoi, expiresAt});
+    versionDoi:derived.versionDoi, expiresAt};
+  if (guard) {
+    const claim = guard.consume(request, policy);
+    request.expiresAt = claim.expiresAt;
+    report.offlineConsumption = {status:'ATTEMPT_CONSUMED',policySha256:claim.policySha256};
+  }
+  const hostDecision = readThroughChild(request);
   if (hostDecision.decision !== 'OBSERVED_OFFLINE_FIXTURE') {
     return {...report, hostDecision, status:'BLOCKED', nextLocalAction:'REVIEW_HOST_DECISION'};
   }
