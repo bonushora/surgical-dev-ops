@@ -313,6 +313,8 @@ test('Publisher CLI binds the verified profile, approved concept and journal res
   const r = JSON.parse(result.stdout);
   assert.equal(r.hostDecision.decision,'OBSERVED_OFFLINE_FIXTURE');
   assert.equal(r.hostDecision.fixtureCalls,1);
+  assert.equal(r.hostDecision.boundary,'OFFLINE_CHILD_PROCESS');
+  assert.match(r.hostDecision.requestHash,/^[a-f0-9]{64}$/);
   assert.equal(r.hostDecision.profileSha256,r.containmentProfile.manifestSha256);
   assert.equal(r.hostDecision.externalVerification,'NOT_EXECUTED');
   assert.equal(r.hostDecision.authenticatedAccount,false);
@@ -409,4 +411,25 @@ test('Publisher CLI omits synthetic host dispatch for partial or contradictory p
     assert.equal(report.hostDecision,undefined);
     assert.equal(report.operationalStatus,'BLOCKED');
   }
+});
+
+test('Publisher blocks child failure without retrying locally or rewriting the bound journal', async t => {
+  const {f,data} = pairFixture(t);
+  f.write(f.platformsFile,data);
+  const journal = fs.readFileSync(f.journalFile);
+  const root = path.resolve(__dirname,'../..');
+  const copy = path.join(f.root,'isolated');
+  for (const name of ['package.json','protocols/v2.4','accelerator/core/containment-profile-loader.js',
+    'accelerator/adapters/bh-rpp-host-process.js','tools/bh-research-publisher']) {
+    fs.cpSync(path.join(root,name),path.join(copy,name),{recursive:true});
+  }
+  // The child cannot load the missing fixture adapter. The parent must refuse.
+  const result = await invoke([...f.cliArgs,'--platform-fixture',f.platformsFile],path.join(copy,path.relative(root,cli)));
+  assert.equal(result.code,1);
+  const report = JSON.parse(result.stdout);
+  assert.equal(report.platformVerification.status,'MATCH_IN_MODEL');
+  assert.equal(report.hostDecision.reason,'OFFLINE_HOST_UNVERIFIED');
+  assert.equal(report.status,'BLOCKED');
+  assert.equal(report.publicationAuthorityGranted,false);
+  assert.deepEqual(fs.readFileSync(f.journalFile),journal);
 });

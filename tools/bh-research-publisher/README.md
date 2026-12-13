@@ -98,8 +98,12 @@ The version comes from the journal and must match the draft reservation. The con
 
 ### C2/C3 • Synthetic host decision
 
-The CLI uses runWithHost for simulations. Only a complete platform match including a v2 pair can open the in-process adapter in accelerator/adapters/bh-rpp-synthetic-host.js. The synchronous run API retains its previous reporting scope. No additional CLI option or real transport is available.
+The CLI uses runWithHost for simulations. Only a complete platform match including a v2 pair can launch the single-use offline child in accelerator/adapters/bh-rpp-host-process.js. The child runs the existing adapter in accelerator/adapters/bh-rpp-synthetic-host.js. The synchronous run API retains its previous reporting scope. No additional CLI option or real transport is available.
 
 The session consumes its first attempt, including a refusal. A serialized request must match all twelve expected fields. The earlier of the synthetic approval deadline and a one-minute limit applies. The host checks the v2.4 profile again before dispatch to the existing R6A fixture. A successful receipt records one observed fixture call, binding and policy digests, and no external verification. The receipt omits the session identifier, response body and fixture handle.
 
 This test uses a fabricated response for sandbox account 1. The policy is local to the source tree. Digests correlate data within the simulation and provide no independent attestation. A fresh CLI process creates a fresh synthetic session. There is no durable cross-process read limit. The agent gateway, an externally administered policy and a real provider remain outside this path. C4 operational review and C5/C6 remain pending.
+
+The parent sends the synthetic reservation identifiers, approval deadline, manifest and approval digests and a fresh correlation value through stdin. It checks the child PID, request digest, fixed receipt shape, profile and policy digests, and deadline. The first child attempt ends the decision. A missing adapter, invalid output, process failure or timeout blocks the simulation without fallback. A reservation already recorded in the journal is retained for reconciliation.
+
+Process separation does not establish an OS sandbox or an independent policy administrator. The child runs as the same user and shares the checkout. The receipt contains a correlation digest, not a signature. The parent does not independently observe the fixture internals. No operational authority, durable consumption across launches, authenticated request or independent C4 review is claimed.

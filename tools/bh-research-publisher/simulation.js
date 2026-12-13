@@ -158,11 +158,10 @@ async function runWithHost(...args) {
   const derived = report.derivedManifest;
   if (!derived || derived.sourceManifestSha256 !== report.plan.manifestSha256 ||
       derived.versionDoi !== v.zenodo.reservedDoi) throw new Error('HOST_INPUT_MISMATCH');
-  const {openSyntheticHost} = require('../../accelerator/adapters/bh-rpp-synthetic-host');
-  const session = openSyntheticHost({manifestSha256:derived.sourceManifestSha256,
+  const {readThroughChild} = require('../../accelerator/adapters/bh-rpp-host-process');
+  const hostDecision = readThroughChild({manifestSha256:derived.sourceManifestSha256,
     approvalSha256:report.approvalSha256, depositId:Number(derived.draftId),
     versionDoi:derived.versionDoi, expiresAt});
-  const hostDecision = await session.read(JSON.stringify(session.request));
   if (hostDecision.decision !== 'OBSERVED_OFFLINE_FIXTURE') {
     return {...report, hostDecision, status:'BLOCKED', nextLocalAction:'REVIEW_HOST_DECISION'};
   }

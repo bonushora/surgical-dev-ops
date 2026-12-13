@@ -1,0 +1,43 @@
+name: BH-RPP Host process offline
+on:
+  push:
+    branches: [qualify/bh-rpp-host-process-v1]
+permissions:
+  contents: read
+jobs:
+  offline:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - name: Preserve pinned bytes on checkout
+        shell: bash
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.18.0'
+          package-manager-cache: false
+      - name: Verify identity and targeted integration tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(node --version)" = v24.18.0
+          node -p 'JSON.stringify({os:process.platform,arch:process.arch,node:process.version,sha:process.env.GITHUB_SHA})'
+          node --test --test-concurrency=1 --test-reporter=tap tests/accelerator/bh-research-publisher-operational.test.js tests/accelerator/bh-rpp-host-process.test.js | tee "$RUNNER_TEMP/pair.tap"
+          node - "$RUNNER_TEMP/pair.tap" <<'NODE'
+          const assert = require('node:assert/strict');
+          const lines = require('node:fs').readFileSync(process.argv[2], 'utf8').split(/\r?\n/);
+          for (const field of ['tests 19','pass 19','fail 0','cancelled 0','skipped 0','todo 0'])
+            assert.ok(lines.includes('# ' + field), field);
+          const names = lines.filter(line => line.startsWith('ok ')).join('\n') + '\n';
+          assert.equal(require('node:crypto').createHash('sha256').update(names).digest('hex'),
+            '3ca0c772628210ffcf6826d3b9283ed1345b04c31cf0f51d5d32f2722d7e5a9a');
+          NODE
+          test -z "$(git status --porcelain --untracked-files=all)"
