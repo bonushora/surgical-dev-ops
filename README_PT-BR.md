@@ -178,7 +178,7 @@ DevOps: `v2.6.0-rc.6` identifica o software. O perfil normativo ativo documentad
 é BH-SEP/BH-SDP v2.4 com contenção integrada. Atualizar a documentação não
 qualifica nem migra automaticamente um runtime implantado.
 
-A v2.6 é a versão documental mais recente para novas missões autorizadas; o perfil protegido ativo permanece v2.4.
+A v2.7 orienta novas missões autorizadas. O perfil protegido ativo permanece v2.4.
 
 ### v2.2 — Histórica — preservada
 
@@ -238,7 +238,7 @@ O perfil protegido ativo é BH-SEP v2.4 + BH-SDP v2.4, com contenção incorpora
 
 A v2.5 integra as regras antifricção aos próprios protocolos para novas missões autorizadas. Isso **não** migra nem qualifica automaticamente o runtime. O loader de contenção confiável permanece pinado na v2.4 até nova qualificação específica.
 
-### v2.6 — Versão documental atual — conclusão e entrega
+### v2.6 — Conclusão e entrega
 
 - [BH-SEP v2.6 — original normativo PT-BR](./protocols/v2.6/BH-SEP.md)
 - [BH-SDP v2.6 — original normativo PT-BR](./protocols/v2.6/BH-SDP.md)
@@ -248,6 +248,17 @@ A v2.5 integra as regras antifricção aos próprios protocolos para novas miss�
 - [BH-SEP + BH-SDP v2.6 — cópia combinada EN](./protocols/v2.6/BH-PROTOCOLS_EN.md)
 
 A v2.6 incorpora fronteira terminal, congelamento de escopo, admissão de incursões, encerramento obrigatório e continuidade terminal aos protocolos. Aplicação documental prospectiva a missões autorizadas; o perfil protegido v2.4 permanece inalterado. Não é ativação de runtime.
+
+### v2.7 — Adaptive Intelligence & Deterministic Execution
+
+- [BH-SEP v2.7 — original normativo PT-BR](./protocols/v2.7/BH-SEP.md)
+- [BH-SDP v2.7 — original normativo PT-BR](./protocols/v2.7/BH-SDP.md)
+- [BH-SEP v2.7 — tradução EN](./protocols/v2.7/BH-SEP_EN.md)
+- [BH-SDP v2.7 — tradução EN](./protocols/v2.7/BH-SDP_EN.md)
+- [BH-SEP + BH-SDP v2.7 — cópia combinada PT-BR](./protocols/v2.7/BH-PROTOCOLS.md)
+- [BH-SEP + BH-SDP v2.7 — cópia combinada EN](./protocols/v2.7/BH-PROTOCOLS_EN.md)
+
+BH-SEP 44–48 e BH-SDP 19–21 disciplinam esforço por tarefa, transferência e retomada. O rigor da validação permanece obrigatório.
 
 Versões futuras devem usar novos caminhos versionados e não podem sobrescrever ou
 redirecionar os RAW originais. Consulte [Preservação dos Protocolos](./protocols/README.md)
