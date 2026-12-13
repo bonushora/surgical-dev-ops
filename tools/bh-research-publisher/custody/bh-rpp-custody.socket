@@ -1,0 +1,14 @@
+[Unit]
+Description=BH-RPP local offline custody socket
+
+[Socket]
+ListenStream=/run/bh-rpp-custody.sock
+SocketUser=root
+SocketGroup=bh-rpp-publisher
+SocketMode=0660
+Accept=yes
+RemoveOnStop=yes
+MaxConnections=8
+
+[Install]
+WantedBy=sockets.target

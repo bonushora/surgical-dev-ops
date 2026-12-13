@@ -43,13 +43,9 @@ function trustedParent(filename) {
   }
 }
 
-function inspect() {
+function readPolicy(uid) {
   check(process.platform === 'linux' && process.geteuid() !== 0,'LINUX_HOST_USER_REQUIRED');
   trustedParent(policyFile);
-  trustedParent(state);
-  const dir = fs.lstatSync(state);
-  check(dir.isDirectory() && dir.uid === process.geteuid() && (dir.mode & 0o777) === 0o700,
-    'HOST_STATE_UNVERIFIED');
   const fd = fs.openSync(policyFile, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW | fs.constants.O_NONBLOCK);
   try {
     const st = fs.fstatSync(fd);
@@ -58,12 +54,45 @@ function inspect() {
     const n = fs.readSync(fd,bytes,0,bytes.length,0);
     check(n === st.size && n > 0);
     const p = parsePolicy(bytes.subarray(0,n).toString('utf8'), Date.now());
-    check(p.hostUid === process.geteuid(),'HOST_IDENTITY_MISMATCH');
+    check(p.hostUid === uid,'HOST_IDENTITY_MISMATCH');
     const active = loadContainmentProfile();
     check(active.state === 'VERIFIED' && active.createsAuthority === false &&
       active.manifest.sha256 === profile && active.components.length === 8,'PROFILE_NOT_VERIFIED');
     return p;
   } finally { fs.closeSync(fd); }
+}
+
+function inspectState() {
+  trustedParent(state);
+  const dir = fs.lstatSync(state);
+  check(dir.isDirectory() && dir.uid === process.geteuid() && (dir.mode & 0o777) === 0o700,
+    'HOST_STATE_UNVERIFIED');
+}
+
+function inspectPublisher() {
+  check(process.platform === 'linux','LINUX_HOST_USER_REQUIRED');
+  return readPolicy(process.geteuid());
+}
+
+function inspect() {
+  const policy = inspectPublisher();
+  inspectState();
+  return policy;
+}
+
+function inspectForPeer(uid) {
+  check(process.platform === 'linux' && Number.isSafeInteger(uid) && uid > 0 &&
+    uid !== process.geteuid(),'DISTINCT_PEER_REQUIRED');
+  inspectState();
+  return readPolicy(uid);
+}
+
+function consumeForPeer(uid, request, expected) {
+  const current = inspectForPeer(uid);
+  check(JSON.stringify(current) === JSON.stringify(expected),'HOST_POLICY_CHANGED');
+  const claim = claimOnce(state,current,request);
+  check(JSON.stringify(inspectForPeer(uid)) === JSON.stringify(expected),'HOST_POLICY_CHANGED');
+  return claim;
 }
 
 // The sole slot is permanent for this contract. Changing a request, approval,
@@ -112,4 +141,4 @@ function readiness() {
     return {...result,status:'OFFLINE_POLICY_OBSERVED',policySha256:hash(JSON.stringify(p)+'\n')};
   } catch { return {...result,reason:'HOST_POLICY_UNVERIFIED'}; }
 }
-module.exports = Object.freeze({readiness,inspect,consume,parsePolicy,claimOnce});
+module.exports = Object.freeze({readiness,inspect,consume,parsePolicy,claimOnce,inspectPublisher,inspectForPeer,consumeForPeer});

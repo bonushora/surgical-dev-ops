@@ -1,0 +1,32 @@
+name: BH-RPP offline Linux custody
+on:
+  push:
+    branches: [qualify/bh-rpp-custody-v1]
+permissions:
+  contents: read
+jobs:
+  custody:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.18.0'
+          package-manager-cache: false
+      - name: Check contract and unit files
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          systemd-analyze verify tools/bh-research-publisher/custody/bh-rpp-custody*
+          node --test --test-concurrency=1 tests/accelerator/bh-rpp-linux-policy.test.js tests/accelerator/bh-research-publisher-operational.test.js
+      - name: Separate identities and restart in disposable containers
+        run: |
+          image=node:24.18.0-bookworm
+          docker pull "$image"
+          id=$(docker image inspect --format '{{.Id}}' "$image")
+          for scenario in normal loss; do
+            docker run --rm --network none --mount type=bind,src="$PWD",dst=/input,readonly "$id" python3 -I -S -B /input/tests/accelerator/bh-rpp-custody-container.py "$scenario"
+          done
+          test -z "$(git status --porcelain --untracked-files=all)"

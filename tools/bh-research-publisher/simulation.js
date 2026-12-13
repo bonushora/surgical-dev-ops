@@ -160,7 +160,10 @@ function run(...args) {
 async function runWithHost(source, approval, journal, observation, fixture, once = false) {
   const guard = once ? require('../../accelerator/adapters/bh-rpp-linux-policy') : null;
   let policy = null;
-  if (guard) {
+  const separate = once === 'custody';
+  if (separate) {
+    policy = guard.inspectPublisher();
+  } else if (guard) {
     const ready = guard.readiness();
     if (ready.status !== 'OFFLINE_POLICY_OBSERVED') throw new Error(ready.reason);
     policy = guard.inspect();
@@ -177,9 +180,12 @@ async function runWithHost(source, approval, journal, observation, fixture, once
     approvalSha256:report.approvalSha256, depositId:Number(derived.draftId),
     versionDoi:derived.versionDoi, expiresAt};
   if (guard) {
-    const claim = guard.consume(request, policy);
+    const claim = separate ?
+      await require('../../accelerator/adapters/bh-rpp-custody-client').consume(request, policy) :
+      guard.consume(request, policy);
     request.expiresAt = claim.expiresAt;
-    report.offlineConsumption = {status:'ATTEMPT_CONSUMED',policySha256:claim.policySha256};
+    report.offlineConsumption = {status:'ATTEMPT_CONSUMED',policySha256:claim.policySha256,
+      boundary: separate ? 'LOCAL_CUSTODY_SERVICE' : 'SAME_USER'};
   }
   const hostDecision = readThroughChild(request);
   if (hostDecision.decision !== 'OBSERVED_OFFLINE_FIXTURE') {

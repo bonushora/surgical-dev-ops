@@ -12,10 +12,10 @@ async function main() {
     result = plan(args[1]);
   } else if (args.length === 3 && args[0] === '--simulation-request' && args[1] === '--manifest' && args[2]) {
     result = requestFor(args[2]);
-  } else if (['--simulate','--simulate-once'].includes(args[0]) && [9,11].includes(args.length) &&
+  } else if (['--simulate','--simulate-once','--simulate-custodied'].includes(args[0]) && [9,11].includes(args.length) &&
       ['--manifest','--approval','--journal','--observe'].every((flag,i) => args[i*2+1] === flag && args[i*2+2]) &&
       (args.length === 9 || (args[9] === '--platform-fixture' && args[10]))) {
-    result = await runWithHost(args[2], args[4], args[6], args[8], args[10], args[0] === '--simulate-once');
+    result = await runWithHost(args[2], args[4], args[6], args[8], args[10], args[0] === '--simulate-custodied' ? 'custody' : args[0] === '--simulate-once');
   } else {
     throw new Error('PLAN_ONLY_USAGE');
   }
@@ -26,7 +26,7 @@ async function main() {
 main().catch(error => {
   // Do not print arbitrary exception content, filesystem paths or source text.
   const code = /^[A-Z_]{3,64}$/.test(error.message) ? error.message : 'LOCAL_VALIDATION_FAILED';
-  if (['--simulate','--simulate-once'].includes(args[0])) {
+  if (['--simulate','--simulate-once','--simulate-custodied'].includes(args[0])) {
     process.stdout.write(JSON.stringify({
       schema: 'bh.rpp.synthetic-report.v1',
       mode: 'SYNTHETIC_ONLY',

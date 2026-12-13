@@ -1,0 +1,21 @@
+[Unit]
+Description=BH-RPP single offline custody decision
+
+[Service]
+User=bh-rpp-custody
+Group=bh-rpp-custody
+ExecStart=/usr/bin/python3 -I -S -B /opt/bonushora/bh-rpp/tools/bh-research-publisher/custody/peer.py
+StandardInput=socket
+StandardOutput=socket
+StandardError=null
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_UNIX
+CapabilityBoundingSet=
+ReadWritePaths=/var/lib/bonushora/bh-rpp
+RuntimeMaxSec=8
