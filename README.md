@@ -183,7 +183,7 @@ identifies the customer surface. The documented active normative profile is
 BH-SEP/BH-SDP v2.4 with integrated containment. Updating documentation alone
 does not qualify or switch a deployed runtime.
 
-v2.7 guides newly authorized missions. The active protected profile remains v2.4.
+v2.8 guides newly authorized missions. The active protected profile remains v2.4.
 
 ### v2.2 — Historical — preserved
 
@@ -264,6 +264,19 @@ v2.6 integrates terminal boundaries, scope freeze, incursion admission, mandator
 - [BH-SEP + BH-SDP v2.7 — combined EN copy](./protocols/v2.7/BH-PROTOCOLS_EN.md)
 
 BH-SEP 44–48 and BH-SDP 19–21 govern task effort, handoff and resumption. All mandatory validation remains in force.
+
+### v2.8 — Sufficiency, recovery and utility
+
+- [BH-SEP v2.8 — normative original PT-BR](./protocols/v2.8/BH-SEP.md)
+- [BH-SDP v2.8 — normative original PT-BR](./protocols/v2.8/BH-SDP.md)
+- [BH-SEP v2.8 — EN translation](./protocols/v2.8/BH-SEP_EN.md)
+- [BH-SDP v2.8 — EN translation](./protocols/v2.8/BH-SDP_EN.md)
+- [BH-SEP + BH-SDP v2.8 — combined PT-BR copy](./protocols/v2.8/BH-PROTOCOLS.md)
+- [BH-SEP + BH-SDP v2.8 — combined EN copy](./protocols/v2.8/BH-PROTOCOLS_EN.md)
+
+Documentary ratification on 22 December 2026. The original proposal wording is preserved; this record documents its ratification. Structural schema preservation does not establish operational compatibility with actual consumers, as specified by BH-SDP 22. BH-SEP 49–54 and BH-SDP 22–26 govern sufficiency, scientific qualification, recovery, utility, and evidence validity. The protected v2.4 profile remains unchanged. This is not runtime activation.
+
+**v2.8 qualification limitations.** Portuguese is the normative source. The English translation received author review but no independent review. Documentary publication with this limitation was authorized by the responsible human on 22 December 2026. Regression recorded 1,730 passes, seven failures and nine skipped tests. All seven failures were reproduced on the v2.7 baseline; no new failure was identified in the comparison. Full operational qualification remains unproven. GLOBAL_GREEN=false.
 
 Future versions must use new versioned paths and must not overwrite or redirect
 the original RAW artifacts. See [Protocol Preservation](./protocols/README.md)
