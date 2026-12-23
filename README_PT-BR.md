@@ -178,7 +178,7 @@ DevOps: `v2.6.0-rc.6` identifica o software. O perfil normativo ativo documentad
 é BH-SEP/BH-SDP v2.4 com contenção integrada. Atualizar a documentação não
 qualifica nem migra automaticamente um runtime implantado.
 
-A v2.7 orienta novas missões autorizadas. O perfil protegido ativo permanece v2.4.
+A v2.8 orienta novas missões autorizadas. O perfil protegido ativo permanece v2.4.
 
 ### v2.2 — Histórica — preservada
 
@@ -259,6 +259,19 @@ A v2.6 incorpora fronteira terminal, congelamento de escopo, admissão de incurs
 - [BH-SEP + BH-SDP v2.7 — cópia combinada EN](./protocols/v2.7/BH-PROTOCOLS_EN.md)
 
 BH-SEP 44–48 e BH-SDP 19–21 disciplinam esforço por tarefa, transferência e retomada. O rigor da validação permanece obrigatório.
+
+### v2.8 — Suficiência, recuperação e utilidade
+
+- [BH-SEP v2.8 — original normativo PT-BR](./protocols/v2.8/BH-SEP.md)
+- [BH-SDP v2.8 — original normativo PT-BR](./protocols/v2.8/BH-SDP.md)
+- [BH-SEP v2.8 — tradução EN](./protocols/v2.8/BH-SEP_EN.md)
+- [BH-SDP v2.8 — tradução EN](./protocols/v2.8/BH-SDP_EN.md)
+- [BH-SEP + BH-SDP v2.8 — cópia combinada PT-BR](./protocols/v2.8/BH-PROTOCOLS.md)
+- [BH-SEP + BH-SDP v2.8 — cópia combinada EN](./protocols/v2.8/BH-PROTOCOLS_EN.md)
+
+Ratificação documental em 22/12/2026. A redação original da proposta é preservada; este registro documenta sua ratificação. A preservação estrutural do schema não comprova compatibilidade operacional com consumidores reais, conforme BH-SDP 22. BH-SEP 49–54 e BH-SDP 22–26 disciplinam suficiência, qualificação científica, recuperação, utilidade e validade das evidências. O perfil protegido v2.4 permanece inalterado. Não é ativação de runtime.
+
+**Limites da qualificação v2.8.** O português é a fonte normativa. A tradução inglesa recebeu revisão pelo autor, mas não revisão independente. A publicação documental com essa ressalva foi autorizada pelo responsável humano em 22/12/2026. A regressão registrou 1.730 aprovações, sete falhas e nove testes ignorados. As sete falhas foram reproduzidas na baseline v2.7; nenhuma nova falha foi identificada na comparação. A qualificação operacional integral permanece não demonstrada. GLOBAL_GREEN=false.
 
 Versões futuras devem usar novos caminhos versionados e não podem sobrescrever ou
 redirecionar os RAW originais. Consulte [Preservação dos Protocolos](./protocols/README.md)
